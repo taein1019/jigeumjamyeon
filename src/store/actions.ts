@@ -1,0 +1,33 @@
+/**
+ * 상태 변경 로직 — 순수 함수 (state → 새 state). 저장소(zustand)와 분리해서 테스트한다.
+ */
+import { parseHHmm } from '@/lib/sleepCalc';
+
+import { TARGET_SLEEP_MAX, TARGET_SLEEP_MIN } from './defaults';
+import type { HHmm, PersistedState, Preset } from './types';
+
+export function activePreset(state: PersistedState): Preset {
+  return state.presets.find((p) => p.id === state.settings.activePresetId) ?? state.presets[0];
+}
+
+/** 메인에서 바꾼 출발 시간은 lastInput에만 저장한다 (프리셋 기본값은 그대로). */
+export function setDepartTime(state: PersistedState, departTime: HHmm): PersistedState {
+  parseHHmm(departTime); // 형식 검증
+  return { ...state, lastInput: { ...state.lastInput, departTime } };
+}
+
+export function setTargetSleep(state: PersistedState, minutes: number): PersistedState {
+  const clamped = Math.min(TARGET_SLEEP_MAX, Math.max(TARGET_SLEEP_MIN, minutes));
+  return { ...state, lastInput: { ...state.lastInput, targetSleepMin: clamped } };
+}
+
+/** 프리셋을 고르면 그 프리셋의 기본 출발 시간이 메인에 들어간다. */
+export function selectPreset(state: PersistedState, presetId: string): PersistedState {
+  const preset = state.presets.find((p) => p.id === presetId);
+  if (!preset) return state;
+  return {
+    ...state,
+    settings: { ...state.settings, activePresetId: preset.id },
+    lastInput: { ...state.lastInput, departTime: preset.defaultDepartTime },
+  };
+}

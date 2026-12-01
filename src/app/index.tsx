@@ -1,0 +1,112 @@
+import { AlarmClock, BellRing } from 'lucide-react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { Button, IconButton, ResultCard, TimeCard } from '@/components';
+import { setWakeAlarm } from '@/features/alarm';
+import { openDepartPicker } from '@/features/departPicker/openDepartPicker';
+import { CycleChips } from '@/features/main/CycleChips';
+import { LateCard } from '@/features/main/LateCard';
+import { MainHeader } from '@/features/main/MainHeader';
+import { WakeBedCard } from '@/features/main/WakeBedCard';
+import { enableBedtimeReminder } from '@/features/reminder';
+import { useMainScreen } from '@/hooks/useMainScreen';
+import { useAppStore } from '@/store/useAppStore';
+import { useTheme } from '@/theme/ThemeProvider';
+
+/** 이 높이보다 작은 화면(iPhone SE 등)은 카드를 촘촘하게 */
+const COMPACT_BELOW_HEIGHT = 740;
+
+export default function MainScreen() {
+  const t = useTheme();
+  const { height } = useWindowDimensions();
+  const density = height < COMPACT_BELOW_HEIGHT ? 'compact' : 'regular';
+  const gap = density === 'compact' ? t.space.sm : t.space.md;
+
+  const { vm, result, preset, settings, lastInput } = useMainScreen();
+  const setDepartTime = useAppStore((s) => s.setDepartTime);
+  const setTargetSleep = useAppStore((s) => s.setTargetSleep);
+
+  const openPicker = (fine: boolean) =>
+    openDepartPicker({ departTime: lastInput.departTime, use24h: settings.use24h, fine, onChange: setDepartTime });
+
+  return (
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.color.bg }}>
+      <View style={{ paddingHorizontal: t.space.lg, paddingTop: t.space.xs }}>
+        <MainHeader presetName={preset.name} />
+      </View>
+
+      <ScrollView
+        contentContainerStyle={{ paddingHorizontal: t.space.lg, paddingTop: gap, paddingBottom: t.space.lg, gap }}
+      >
+        <TimeCard
+          testID="depart"
+          question={vm.depart.question}
+          time={vm.depart.time}
+          sub={vm.depart.sub}
+          accessibilityLabel={vm.depart.a11y}
+          density={density}
+          onPress={() => openPicker(false)}
+          onLongPress={() => openPicker(true)}
+        />
+
+        {vm.kind === 'late' ? (
+          <LateCard message={vm.message} />
+        ) : (
+          <>
+            <ResultCard
+              testID="sleep-now"
+              label="지금 자면"
+              value={vm.sleepNow.value}
+              size="hero"
+              tone={vm.sleepNow.tone}
+              caption={vm.sleepNow.caption}
+              captionTone={result.status === 'ok' ? 'muted' : vm.sleepNow.tone}
+              accessibilityLabel={vm.sleepNow.a11y}
+              density={density}
+            />
+            <WakeBedCard
+              wake={vm.wake}
+              bed={vm.bed}
+              targetSleepMin={lastInput.targetSleepMin}
+              onChangeTarget={setTargetSleep}
+              density={density}
+            />
+            {vm.cycles ? (
+              <CycleChips chips={vm.cycles} targetSleepMin={lastInput.targetSleepMin} onPick={setTargetSleep} />
+            ) : null}
+          </>
+        )}
+      </ScrollView>
+
+      {vm.kind === 'result' ? (
+        <SafeAreaView edges={['bottom']} style={{ backgroundColor: t.color.bg }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              gap: t.space.sm,
+              paddingHorizontal: t.space.lg,
+              paddingTop: t.space.sm,
+              paddingBottom: t.space.md,
+            }}
+          >
+            <IconButton
+              variant="filled"
+              icon={BellRing}
+              label="취침 알림 받기"
+              accessibilityHint="자야 할 시간 전에 알려드려요"
+              onPress={() => enableBedtimeReminder(result.bedAt)}
+            />
+            <Button
+              testID="alarm"
+              style={{ flex: 1 }}
+              icon={AlarmClock}
+              label={vm.alarmButton.label}
+              onPress={() => setWakeAlarm(result.wakeAt)}
+            />
+          </View>
+        </SafeAreaView>
+      ) : null}
+    </SafeAreaView>
+  );
+}
