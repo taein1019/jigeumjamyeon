@@ -4,12 +4,23 @@ import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { ToastProvider } from '@/components';
+import { installForegroundHandler } from '@/features/reminder/scheduler';
+import { useBedtimeReminderSync } from '@/features/reminder/useBedtimeReminder';
 import { useAppStore, useStoreHydrated } from '@/store/useAppStore';
 import { fontAssets } from '@/theme/fonts';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
+installForegroundHandler();
+
 /** 프리셋 목록 시트 높이 (화면 비율) — 항목이 많으면 끝까지 끌어올린다 */
 const PRESETS_DETENTS = [0.6, 0.92];
+
+/** 화면 없이 오늘 밤 취침 알림만 맞춰두는 자리 */
+function BedtimeReminderSync() {
+  useBedtimeReminderSync();
+  return null;
+}
 
 function ThemedStack() {
   const t = useTheme();
@@ -20,8 +31,9 @@ function ThemedStack() {
     contentStyle: { backgroundColor: t.color.surface },
   };
   return (
-    <>
+    <ToastProvider>
       <StatusBar style={t.name === 'dark' ? 'light' : 'dark'} />
+      <BedtimeReminderSync />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -32,7 +44,7 @@ function ThemedStack() {
         <Stack.Screen name="presets" options={{ ...sheet, sheetAllowedDetents: PRESETS_DETENTS }} />
         <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
       </Stack>
-    </>
+    </ToastProvider>
   );
 }
 

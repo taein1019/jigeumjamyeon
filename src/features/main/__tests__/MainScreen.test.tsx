@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import MainScreen from '@/app/index';
+import { ensureReminderPermission } from '@/features/reminder/ensurePermission';
 import { useAppStore } from '@/store/useAppStore';
 
 jest.mock('expo-router', () => {
@@ -10,6 +11,8 @@ jest.mock('expo-router', () => {
     Redirect: ({ href }: { href: string }) => <Text>redirect:{href}</Text>,
   };
 });
+
+jest.mock('@/features/reminder/ensurePermission', () => ({ ensureReminderPermission: jest.fn() }));
 
 const initial = useAppStore.getState();
 
@@ -60,4 +63,28 @@ it('준비 시간이 출발까지 남은 시간보다 길면 경고 카드와 �
   await render(<MainScreen />);
   expect(screen.getByRole('alert', { name: '지금 준비 시작해도 25분 늦어요' })).toBeTruthy();
   expect(screen.queryByTestId('alarm')).toBeNull();
+});
+
+describe('취침 알림 종 버튼', () => {
+  const ensure = ensureReminderPermission as jest.MockedFunction<typeof ensureReminderPermission>;
+
+  it('권한이 있으면 10분 전으로 켜지고, 다시 누르면 꺼진다', async () => {
+    ensure.mockResolvedValue(true);
+    await render(<MainScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: '취침 알림 받기' }));
+    await waitFor(() => expect(useAppStore.getState().settings.bedtimeReminderMin).toBe(10));
+    // 자야 할 시각 00:10 의 10분 전
+    const on = screen.getByRole('button', { name: '취침 알림 켜짐, 새벽 12시에 알려드려요', selected: true });
+    await fireEvent.press(on);
+    expect(useAppStore.getState().settings.bedtimeReminderMin).toBeNull();
+    expect(screen.getByRole('button', { name: '취침 알림 받기' })).toBeTruthy();
+  });
+
+  it('권한이 없으면 켜지지 않는다', async () => {
+    ensure.mockResolvedValue(false);
+    await render(<MainScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: '취침 알림 받기' }));
+    await waitFor(() => expect(ensure).toHaveBeenCalled());
+    expect(useAppStore.getState().settings.bedtimeReminderMin).toBeNull();
+  });
 });

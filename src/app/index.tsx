@@ -10,7 +10,7 @@ import { CycleChips } from '@/features/main/CycleChips';
 import { LateCard } from '@/features/main/LateCard';
 import { MainHeader } from '@/features/main/MainHeader';
 import { WakeBedCard } from '@/features/main/WakeBedCard';
-import { enableBedtimeReminder } from '@/features/reminder';
+import { useReminderToggle } from '@/features/reminder/useReminderToggle';
 import { useMainScreen } from '@/hooks/useMainScreen';
 import { useAppStore } from '@/store/useAppStore';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -33,6 +33,7 @@ function MainScreen() {
   const { vm, result, preset, settings, lastInput } = useMainScreen();
   const setDepartTime = useAppStore((s) => s.setDepartTime);
   const setTargetSleep = useAppStore((s) => s.setTargetSleep);
+  const reminder = useReminderToggle();
 
   const openPicker = (fine: boolean) =>
     openDepartPicker({ departTime: lastInput.departTime, use24h: settings.use24h, fine, onChange: setDepartTime });
@@ -98,11 +99,13 @@ function MainScreen() {
             }}
           >
             <IconButton
+              testID="bedtime-reminder"
               variant="filled"
               icon={BellRing}
-              label="취침 알림 받기"
-              accessibilityHint="자야 할 시간 전에 알려드려요"
-              onPress={() => enableBedtimeReminder(result.bedAt)}
+              selected={reminder.on}
+              label={reminder.label}
+              accessibilityHint={reminder.hint}
+              onPress={reminder.toggle}
             />
             <Button
               testID="alarm"

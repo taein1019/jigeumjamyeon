@@ -41,6 +41,7 @@ module.exports = {
       moduleNameMapper: {
         ...shared.moduleNameMapper,
         '^react-native-sortables$': '<rootDir>/jest/react-native-sortables.js',
+        '^expo-notifications$': '<rootDir>/jest/expo-notifications.js',
         '^@react-native-async-storage/async-storage$':
           '<rootDir>/node_modules/@react-native-async-storage/async-storage/jest/async-storage-mock.js',
       },

@@ -97,4 +97,5 @@ export const opacity = {
 export const motion = {
   rollMs: 220,
   rollOffset: 10,
+  toastMs: 2600,
 } as const;

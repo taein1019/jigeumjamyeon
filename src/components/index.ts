@@ -10,5 +10,6 @@ export { Segmented, type SegmentedProps, type SegmentOption } from './Segmented'
 export { Stepper, stepValue, type StepperProps } from './Stepper';
 export { TextField, type TextFieldProps } from './TextField';
 export { TimeCard, type TimeCardProps } from './TimeCard';
+export { ToastProvider, useToast } from './Toast';
 export { Toggle, type ToggleProps } from './Toggle';
 export { ValueRow, type ValueRowProps } from './ValueRow';

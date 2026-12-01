@@ -6,7 +6,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppText, Button, IconButton, Segmented, Stepper, Toggle } from '@/components';
 import { SettingRow, SettingSection } from '@/features/settings/SettingRow';
 import { alarmOptions, REMINDER_OPTIONS, THEME_OPTIONS } from '@/features/settings/options';
-import { formatDuration, formatDurationShort } from '@/lib/timeFormat';
+import { ensureReminderPermission } from '@/features/reminder/ensurePermission';
+import { useBedtimePlan } from '@/features/reminder/useBedtimeReminder';
+import { formatClock, formatDuration, formatDurationShort } from '@/lib/timeFormat';
 import { TARGET_SLEEP_MAX, TARGET_SLEEP_MIN, TARGET_SLEEP_STEP } from '@/store/defaults';
 import { FALL_ASLEEP_MAX } from '@/store/settingsActions';
 import { useAppStore } from '@/store/useAppStore';
@@ -21,6 +23,13 @@ export default function SettingsScreen() {
   const store = useAppStore.getState;
   const alarms = alarmOptions(Platform.OS);
   const alarmHint = alarms.find((a) => a.value === s.alarmMethod)?.hint;
+  const plan = useBedtimePlan();
+  const reminderHint =
+    s.bedtimeReminderMin === null
+      ? '자야 할 시간에 맞춰 알려줘요'
+      : plan
+        ? `${formatClock(plan.fireAt, { use24h: s.use24h })}에 알려드려요`
+        : '오늘은 이미 지났어요. 앱을 열 때마다 다시 맞춰요';
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.color.bg }}>
@@ -79,14 +88,17 @@ export default function SettingsScreen() {
         <SettingSection title="알림 · 알람">
           <SettingRow
             label="취침 알림"
-            hint="자야 할 시간에 맞춰 알려줘요"
+            hint={reminderHint}
             below={
               <Segmented
                 testID="reminder"
                 accessibilityLabel="취침 알림"
                 options={REMINDER_OPTIONS}
                 value={s.bedtimeReminderMin}
-                onChange={(v) => store().setBedtimeReminder(v)}
+                onChange={async (v) => {
+                  if (v !== null && !(await ensureReminderPermission())) return;
+                  store().setBedtimeReminder(v);
+                }}
               />
             }
           />
