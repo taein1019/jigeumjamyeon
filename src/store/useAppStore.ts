@@ -9,7 +9,8 @@ import { createId } from '@/lib/id';
 import * as actions from './actions';
 import { createDefaultState } from './defaults';
 import * as routine from './routineActions';
-import type { HHmm, PersistedState, PrepItem } from './types';
+import * as settings from './settingsActions';
+import type { AlarmMethod, BedtimeReminderMin, HHmm, PersistedState, PrepItem, ThemeMode } from './types';
 
 interface AppActions {
   setDepartTime: (departTime: HHmm) => void;
@@ -30,6 +31,16 @@ interface AppActions {
   /** 복제본을 만든다(선택은 그대로). 새 ID를 돌려준다 */
   duplicatePreset: (presetId: string) => string;
   deletePreset: (presetId: string) => void;
+
+  setFallAsleep: (minutes: number) => void;
+  setDefaultTargetSleep: (minutes: number) => void;
+  setCycleMode: (on: boolean) => void;
+  setUse24h: (on: boolean) => void;
+  setBedtimeReminder: (minutes: BedtimeReminderMin) => void;
+  setThemeMode: (mode: ThemeMode) => void;
+  setAlarmMethod: (method: AlarmMethod) => void;
+  completeOnboarding: () => void;
+  resetOnboarding: () => void;
 }
 
 export type AppState = PersistedState & AppActions;
@@ -68,6 +79,16 @@ export const useAppStore = create<AppState>()(
         return get().presets.at(-1)!.id;
       },
       deletePreset: (presetId) => set((s) => routine.deletePreset(s, presetId)),
+
+      setFallAsleep: (minutes) => set((s) => settings.setFallAsleep(s, minutes)),
+      setDefaultTargetSleep: (minutes) => set((s) => settings.setDefaultTargetSleep(s, minutes)),
+      setCycleMode: (on) => set((s) => settings.setCycleMode(s, on)),
+      setUse24h: (on) => set((s) => settings.setUse24h(s, on)),
+      setBedtimeReminder: (minutes) => set((s) => settings.setBedtimeReminder(s, minutes)),
+      setThemeMode: (mode) => set((s) => settings.setThemeMode(s, mode)),
+      setAlarmMethod: (method) => set((s) => settings.setAlarmMethod(s, method)),
+      completeOnboarding: () => set((s) => settings.completeOnboarding(s)),
+      resetOnboarding: () => set((s) => settings.resetOnboarding(s)),
     }),
     {
       name: STORAGE_KEY,

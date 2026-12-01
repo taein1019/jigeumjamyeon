@@ -1,3 +1,4 @@
+import { Redirect } from 'expo-router';
 import { AlarmClock, BellRing } from 'lucide-react-native';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -17,7 +18,13 @@ import { useTheme } from '@/theme/ThemeProvider';
 /** 이 높이보다 작은 화면(iPhone SE 등)은 카드를 촘촘하게 */
 const COMPACT_BELOW_HEIGHT = 740;
 
-export default function MainScreen() {
+/** 첫 실행이면 온보딩으로, 아니면 바로 결과 화면 */
+export default function MainRoute() {
+  const onboardingDone = useAppStore((s) => s.settings.onboardingDone);
+  return onboardingDone ? <MainScreen /> : <Redirect href="/onboarding" />;
+}
+
+function MainScreen() {
   const t = useTheme();
   const { height } = useWindowDimensions();
   const density = height < COMPACT_BELOW_HEIGHT ? 'compact' : 'regular';

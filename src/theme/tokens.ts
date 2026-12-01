@@ -77,6 +77,10 @@ export const size = {
   iconStroke: 1.8,
   /** 스테퍼 가운데 값 영역 ("1시간 30분"이 줄바꿈 없이 들어가는 폭) */
   stepperValue: 88,
+  /** 온보딩 진행 점 */
+  dot: 8,
+  /** 온보딩 대표 아이콘 */
+  iconHero: 40,
 } as const;
 
 export const stroke = {

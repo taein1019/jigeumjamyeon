@@ -30,6 +30,7 @@ function ThemedStack() {
       >
         <Stack.Screen name="depart-time" options={{ ...sheet, sheetAllowedDetents: 'fitToContents' }} />
         <Stack.Screen name="presets" options={{ ...sheet, sheetAllowedDetents: PRESETS_DETENTS }} />
+        <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
       </Stack>
     </>
   );

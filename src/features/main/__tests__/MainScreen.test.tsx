@@ -3,7 +3,13 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import MainScreen from '@/app/index';
 import { useAppStore } from '@/store/useAppStore';
 
-jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
+jest.mock('expo-router', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    router: { push: jest.fn(), back: jest.fn() },
+    Redirect: ({ href }: { href: string }) => <Text>redirect:{href}</Text>,
+  };
+});
 
 const initial = useAppStore.getState();
 
@@ -11,10 +17,17 @@ beforeEach(() => {
   // 22:00 (한국 시간)
   jest.useFakeTimers({ now: new Date(2026, 11, 1, 22, 0) });
   useAppStore.setState(initial, true);
+  useAppStore.getState().completeOnboarding();
 });
 
 afterEach(() => {
   jest.useRealTimers();
+});
+
+it('첫 실행이면 온보딩으로 보낸다', async () => {
+  useAppStore.getState().resetOnboarding();
+  await render(<MainScreen />);
+  expect(screen.getByText('redirect:/onboarding')).toBeTruthy();
 });
 
 it('저장된 기본 루틴으로 바로 결과가 보인다 (9시간 40분 / 오전 7:55 / 새벽 12:10)', async () => {

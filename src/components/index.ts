@@ -6,6 +6,7 @@ export { Icon, type IconProps } from './Icon';
 export { IconButton, type IconButtonProps } from './IconButton';
 export { ResultCard, type ResultCardProps } from './ResultCard';
 export { RollingText, type RollingTextProps } from './RollingText';
+export { Segmented, type SegmentedProps, type SegmentOption } from './Segmented';
 export { Stepper, stepValue, type StepperProps } from './Stepper';
 export { TextField, type TextFieldProps } from './TextField';
 export { TimeCard, type TimeCardProps } from './TimeCard';
