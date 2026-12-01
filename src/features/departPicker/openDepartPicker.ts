@@ -11,14 +11,16 @@ interface OpenOptions {
   use24h: boolean;
   /** true면 1분 단위 (TimeCard 길게 누르기) */
   fine: boolean;
+  /** 지정하면 메인 입력 대신 그 루틴의 기본 출발 시간을 바꾼다 */
+  presetId?: string;
   onChange: (departTime: string) => void;
 }
 
 /**
- * iOS: 휠 피커가 들어 있는 시트(/depart-time)를 연다. 휠을 돌리는 즉시 결과가 바뀐다.
+ * iOS: 휠 피커가 들어 있는 시트(/depart-time)를 연다. 휠을 돌리는 즉시 저장된다.
  * Android: 시스템 시간 선택 대화상자를 바로 연다.
  */
-export function openDepartPicker({ departTime, use24h, fine, onChange }: OpenOptions): void {
+export function openDepartPicker({ departTime, use24h, fine, presetId, onChange }: OpenOptions): void {
   if (Platform.OS === 'android') {
     DateTimePickerAndroid.open({
       value: hhmmToDate(departTime),
@@ -30,5 +32,8 @@ export function openDepartPicker({ departTime, use24h, fine, onChange }: OpenOpt
     });
     return;
   }
-  router.push(fine ? { pathname: '/depart-time', params: { fine: '1' } } : '/depart-time');
+  const params: { fine?: string; presetId?: string } = {};
+  if (fine) params.fine = '1';
+  if (presetId) params.presetId = presetId;
+  router.push({ pathname: '/depart-time', params });
 }

@@ -7,5 +7,7 @@ export { IconButton, type IconButtonProps } from './IconButton';
 export { ResultCard, type ResultCardProps } from './ResultCard';
 export { RollingText, type RollingTextProps } from './RollingText';
 export { Stepper, stepValue, type StepperProps } from './Stepper';
+export { TextField, type TextFieldProps } from './TextField';
 export { TimeCard, type TimeCardProps } from './TimeCard';
 export { Toggle, type ToggleProps } from './Toggle';
+export { ValueRow, type ValueRowProps } from './ValueRow';

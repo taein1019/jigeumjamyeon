@@ -2,13 +2,23 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { useAppStore, useStoreHydrated } from '@/store/useAppStore';
 import { fontAssets } from '@/theme/fonts';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
 
+/** 프리셋 목록 시트 높이 (화면 비율) — 항목이 많으면 끝까지 끌어올린다 */
+const PRESETS_DETENTS = [0.6, 0.92];
+
 function ThemedStack() {
   const t = useTheme();
+  const sheet = {
+    presentation: 'formSheet' as const,
+    sheetGrabberVisible: true,
+    sheetCornerRadius: t.radius.card,
+    contentStyle: { backgroundColor: t.color.surface },
+  };
   return (
     <>
       <StatusBar style={t.name === 'dark' ? 'light' : 'dark'} />
@@ -18,16 +28,8 @@ function ThemedStack() {
           contentStyle: { backgroundColor: t.color.bg },
         }}
       >
-        <Stack.Screen
-          name="depart-time"
-          options={{
-            presentation: 'formSheet',
-            sheetAllowedDetents: 'fitToContents',
-            sheetGrabberVisible: true,
-            sheetCornerRadius: t.radius.card,
-            contentStyle: { backgroundColor: t.color.surface },
-          }}
-        />
+        <Stack.Screen name="depart-time" options={{ ...sheet, sheetAllowedDetents: 'fitToContents' }} />
+        <Stack.Screen name="presets" options={{ ...sheet, sheetAllowedDetents: PRESETS_DETENTS }} />
       </Stack>
     </>
   );
@@ -39,9 +41,11 @@ export default function RootLayout() {
   const themeMode = useAppStore((s) => s.settings.themeMode);
 
   return (
-    <ThemeProvider mode={themeMode}>
-      {fontsLoaded && hydrated ? <ThemedStack /> : <LoadingGate />}
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <ThemeProvider mode={themeMode}>
+        {fontsLoaded && hydrated ? <ThemedStack /> : <LoadingGate />}
+      </ThemeProvider>
+    </GestureHandlerRootView>
   );
 }
 

@@ -13,19 +13,27 @@ import { useAppStore } from '@/store/useAppStore';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /**
- * 나가는 시간 휠 피커 시트 (iOS formSheet).
- * 휠을 돌리면 바로 저장되어 뒤의 결과가 함께 바뀐다. "확인"은 닫기만 한다.
+ * 출발 시간 휠 피커 시트 (iOS formSheet).
+ * - 기본: 메인의 "내일 몇 시에 나가요?" — 휠을 돌리면 바로 저장되어 뒤의 결과가 함께 바뀐다.
+ * - presetId가 있으면: 그 루틴의 기본 출발 시간.
+ * "확인"은 닫기만 한다.
  */
 export default function DepartTimeSheet() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { fine } = useLocalSearchParams<{ fine?: string }>();
+  const { fine, presetId } = useLocalSearchParams<{ fine?: string; presetId?: string }>();
   const [oneMinute, setOneMinute] = useState(fine === '1');
 
-  const departTime = useAppStore((s) => s.lastInput.departTime);
+  const preset = useAppStore((s) => (presetId ? s.presets.find((p) => p.id === presetId) : undefined));
+  const mainDepart = useAppStore((s) => s.lastInput.departTime);
   const setDepartTime = useAppStore((s) => s.setDepartTime);
+  const setPresetDepartTime = useAppStore((s) => s.setPresetDepartTime);
   const use24h = useAppStore((s) => s.settings.use24h);
-  const { departDay } = resolveDepartAt(useNow(), departTime);
+  const now = useNow();
+
+  const departTime = preset ? preset.defaultDepartTime : mainDepart;
+  const save = (value: string) => (preset ? setPresetDepartTime(preset.id, value) : setDepartTime(value));
+  const subLabel = preset ? '이 루틴을 고르면 자동으로 들어가요' : departDayLabel(resolveDepartAt(now, departTime).departDay);
 
   return (
     <View
@@ -37,12 +45,12 @@ export default function DepartTimeSheet() {
         gap: t.space.lg,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
+      <View style={{ gap: t.space.xs }}>
         <AppText variant="title" accessibilityRole="header">
-          나가는 시간
+          {preset ? `${preset.name} 기본 출발 시간` : '나가는 시간'}
         </AppText>
         <AppText variant="label" tone="muted">
-          {departDayLabel(departDay)}
+          {subLabel}
         </AppText>
       </View>
 
@@ -54,7 +62,7 @@ export default function DepartTimeSheet() {
         locale={use24h ? 'en-GB' : 'ko-KR'}
         themeVariant={t.name}
         textColor={t.color.text}
-        onValueChange={(_event, date) => setDepartTime(toHHmm(date))}
+        onValueChange={(_event, date) => save(toHHmm(date))}
       />
 
       <Chip
