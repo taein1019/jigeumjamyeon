@@ -31,6 +31,8 @@ export interface CalcInput {
   targetSleepMin: number;
   /** 90분 주기 추천 */
   cycleMode: boolean;
+  /** 사용자가 직접 정한 기상 시각 (resolveWakeAt 결과). 없으면 출발 − 준비로 계산 */
+  wakeAt?: Date;
 }
 
 export type CalcStatus = 'ok' | 'bedPassed' | 'tooShort' | 'wakePassed';
@@ -47,6 +49,12 @@ export interface CalcResult {
   departAt: Date;
   departDay: DepartDay;
   wakeAt: Date;
+  /** 출발 − 준비로 계산한 기상 시각 (직접 정하지 않았으면 wakeAt과 같음) */
+  autoWakeAt: Date;
+  /** 기상 시각을 직접 정했는지 */
+  wakeFixed: boolean;
+  /** 직접 정한 기상 시각에서 준비하고 남는 분. 음수 = 모자람. 자동이면 0 */
+  spareMin: number;
   /** 지금 자면 잘 수 있는 시간. 음수는 0으로 고정 */
   sleepNowMin: number;
   /** 이 시각에 누워야 목표 수면을 채움 */
@@ -61,6 +69,8 @@ export interface CalcResult {
 }
 
 export const TOO_SHORT_MIN = 180;
+/** 직접 정하는 기상 시각은 출발 전 12시간 안에서만 */
+export const MAX_WAKE_LEAD_MIN = 12 * 60;
 export const CYCLE_MIN = 90;
 export const CYCLE_COUNTS = [6, 5, 4, 3] as const;
 
@@ -96,6 +106,22 @@ export function resolveDepartAt(now: Date, departTime: string): { departAt: Date
   return { departAt, departDay: isSameDay(departAt, nowMin) ? 'today' : 'tomorrow' };
 }
 
+export type WakeResolution = { wakeAt: Date } | { problem: 'past' | 'tooFar' };
+
+/**
+ * 직접 고른 기상 시:분 → 출발 시각 이전(같은 시각 포함) 가장 가까운 그 시각.
+ * 지금보다 이르거나 같으면 past, 출발보다 12시간 넘게 앞서면 tooFar.
+ */
+export function resolveWakeAt(now: Date, departAt: Date, wakeTime: string): WakeResolution {
+  const { hours, minutes } = parseHHmm(wakeTime);
+  const depart = startOfMinute(departAt);
+  let wakeAt = set(depart, { hours, minutes, seconds: 0, milliseconds: 0 });
+  if (wakeAt.getTime() > depart.getTime()) wakeAt = addDays(wakeAt, -1);
+  if (wakeAt.getTime() <= startOfMinute(now).getTime()) return { problem: 'past' };
+  if (differenceInMinutes(depart, wakeAt) > MAX_WAKE_LEAD_MIN) return { problem: 'tooFar' };
+  return { wakeAt };
+}
+
 function assertMinutes(name: string, value: number): void {
   if (!Number.isFinite(value) || value < 0) {
     throw new Error(`${name}는 0 이상의 숫자여야 해요: ${value}`);
@@ -113,7 +139,10 @@ export function computeSleep(input: CalcInput): CalcResult {
   const departAt = startOfMinute(input.departAt);
 
   const prepTotalMin = prepItems.reduce((sum, i) => (i.enabled ? sum + i.minutes : sum), 0) + bufferMin;
-  const wakeAt = subMinutes(departAt, prepTotalMin);
+  const autoWakeAt = subMinutes(departAt, prepTotalMin);
+  const wakeFixed = input.wakeAt !== undefined;
+  const wakeAt = wakeFixed ? startOfMinute(input.wakeAt!) : autoWakeAt;
+  const spareMin = differenceInMinutes(autoWakeAt, wakeAt);
   const rawSleepNow = differenceInMinutes(wakeAt, addMinutes(now, fallAsleepMin));
   const bedAt = subMinutes(wakeAt, targetSleepMin + fallAsleepMin);
   const untilBedMin = differenceInMinutes(bedAt, now);
@@ -130,6 +159,9 @@ export function computeSleep(input: CalcInput): CalcResult {
     departAt,
     departDay: isSameDay(departAt, now) ? 'today' : 'tomorrow',
     wakeAt,
+    autoWakeAt,
+    wakeFixed,
+    spareMin,
     sleepNowMin: Math.max(0, rawSleepNow),
     bedAt,
     untilBedMin,

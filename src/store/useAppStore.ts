@@ -23,6 +23,8 @@ import type {
 
 interface AppActions {
   setDepartTime: (departTime: HHmm) => void;
+  /** null이면 자동 계산으로 되돌린다 */
+  setWakeTime: (wakeTime: HHmm | null) => void;
   setTargetSleep: (minutes: number) => void;
   selectPreset: (presetId: string) => void;
 
@@ -65,6 +67,7 @@ export const useAppStore = create<AppState>()(
     (set, get) => ({
       ...createDefaultState(new Date(), Platform.OS),
       setDepartTime: (departTime) => set((s) => actions.setDepartTime(s, departTime)),
+      setWakeTime: (wakeTime) => set((s) => actions.setWakeTime(s, wakeTime)),
       setTargetSleep: (minutes) => set((s) => actions.setTargetSleep(s, minutes)),
       selectPreset: (presetId) => set((s) => actions.selectPreset(s, presetId)),
 

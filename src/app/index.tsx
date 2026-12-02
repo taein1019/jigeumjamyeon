@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { Check, Pencil, Settings } from 'lucide-react-native';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Alert, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -17,9 +17,15 @@ import {
 } from '@/components';
 import { useAlarmPermission } from '@/features/alarm/useAlarmPermission';
 import { PERMISSION_GUIDE, showPermissionGuide, useWakeAlarm } from '@/features/alarm/useWakeAlarm';
-import { openDepartPicker } from '@/features/departPicker/openDepartPicker';
+import {
+  openDepartPicker,
+  openWakePicker,
+  WAKE_PROBLEM_TEXT,
+  wakeTimeToSave,
+} from '@/features/departPicker/openDepartPicker';
 import { useReminderSwitch } from '@/features/reminder/useReminderSwitch';
 import { useMainScreen } from '@/hooks/useMainScreen';
+import { toHHmm } from '@/lib/sleepCalc';
 import { toneColor } from '@/lib/sleepTone';
 import { useAppStore } from '@/store/useAppStore';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -48,11 +54,24 @@ function MainScreen() {
   const reminder = useReminderSwitch();
   const permission = useAlarmPermission(settings.alarmMethod);
   const setDepartTime = useAppStore((s) => s.setDepartTime);
+  const setWakeTime = useAppStore((s) => s.setWakeTime);
   const late = vm.tone === 'late';
   const color = toneColor(vm.tone);
 
   const openPicker = (fine: boolean) =>
     openDepartPicker({ departTime: lastInput.departTime, use24h: settings.use24h, fine, onChange: setDepartTime });
+
+  const openWake = () =>
+    openWakePicker({
+      wakeTime: toHHmm(result.wakeAt),
+      use24h: settings.use24h,
+      // Android 대화상자에서 고른 값 (iOS는 시트가 직접 저장한다)
+      onChange: (wakeTime) => {
+        const check = wakeTimeToSave(new Date(), result.departAt, result.autoWakeAt, wakeTime);
+        if ('problem' in check) Alert.alert(WAKE_PROBLEM_TEXT[check.problem]);
+        else setWakeTime(check.save);
+      },
+    });
 
   const card = { backgroundColor: t.color.surface, borderRadius: t.radius.card, paddingHorizontal: t.space.lg };
 
@@ -121,6 +140,8 @@ function MainScreen() {
                   label={vm.wake.label}
                   value={vm.wake.value}
                   accessibilityLabel={vm.wake.a11y}
+                  accessibilityHint="눌러서 일어날 시간을 직접 정해요"
+                  onPress={openWake}
                   divider
                   compact={compact}
                 />
@@ -148,6 +169,24 @@ function MainScreen() {
                 compact={compact}
               />
             </View>
+
+            {vm.wakeNote ? (
+              <View
+                testID="wake-note"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm, paddingLeft: t.space.xs }}
+              >
+                <AppText variant="caption" tone={vm.wakeNote.tone} style={{ flex: 1 }}>
+                  {vm.wakeNote.text}
+                </AppText>
+                <Button
+                  testID="wake-reset"
+                  variant="text"
+                  label="자동으로"
+                  accessibilityLabel="일어날 시간을 준비 시간에 맞춰 자동으로 정하기"
+                  onPress={() => setWakeTime(null)}
+                />
+              </View>
+            ) : null}
 
             {vm.cycleHint ? (
               <AppText variant="caption" tone="muted" style={{ paddingHorizontal: t.space.xs }}>

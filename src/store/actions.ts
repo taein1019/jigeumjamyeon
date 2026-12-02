@@ -32,6 +32,14 @@ export function setDepartTime(state: PersistedState, departTime: HHmm): Persiste
   return { ...state, lastInput: { ...state.lastInput, departTime } };
 }
 
+/** 기상 시각을 직접 정한다. null이면 자동 계산(출발 − 준비)으로 되돌린다. */
+export function setWakeTime(state: PersistedState, wakeTime: HHmm | null): PersistedState {
+  const { wakeTime: _old, ...rest } = state.lastInput;
+  if (wakeTime === null) return { ...state, lastInput: rest };
+  parseHHmm(wakeTime); // 형식 검증
+  return { ...state, lastInput: { ...rest, wakeTime } };
+}
+
 export function setTargetSleep(state: PersistedState, minutes: number): PersistedState {
   const clamped = Math.min(TARGET_SLEEP_MAX, Math.max(TARGET_SLEEP_MIN, minutes));
   return { ...state, lastInput: { ...state.lastInput, targetSleepMin: clamped } };

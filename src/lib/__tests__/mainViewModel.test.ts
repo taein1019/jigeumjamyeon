@@ -4,7 +4,10 @@ import { computeSleep, resolveDepartAt } from '../sleepCalc';
 const at = (y: number, mo: number, d: number, h: number, mi: number) => new Date(y, mo - 1, d, h, mi);
 
 /** 출발 09:00, 준비 65분, 잠들기 15분 → 기상 07:55 */
-function vm(now: Date, opts: { target?: number; use24h?: boolean; cycleMode?: boolean; depart?: string } = {}) {
+function vm(
+  now: Date,
+  opts: { target?: number; use24h?: boolean; cycleMode?: boolean; depart?: string; wakeAt?: Date } = {},
+) {
   const target = opts.target ?? 450;
   const result = computeSleep({
     now,
@@ -14,6 +17,7 @@ function vm(now: Date, opts: { target?: number; use24h?: boolean; cycleMode?: bo
     fallAsleepMin: 15,
     targetSleepMin: target,
     cycleMode: false,
+    wakeAt: opts.wakeAt,
   });
   return buildMainViewModel(result, {
     now,
@@ -124,5 +128,33 @@ describe('cycleWakeHint', () => {
   it('기상 시각과 딱 맞으면 따로 안내하지 않음', () => {
     // 22:40 + 잠들기 15분 = 22:55, 6주기 뒤 = 07:55 (기상 시각과 같음)
     expect(cycleWakeHint(at(2026, 12, 1, 22, 40), at(2026, 12, 2, 7, 55), 15)).toBeNull();
+  });
+});
+
+describe('일어날 시간을 직접 정했을 때', () => {
+  const now = at(2026, 12, 1, 22, 0);
+
+  it('자동이면 안내 없음', () => {
+    expect(vm(now).wakeNote).toBeUndefined();
+  });
+
+  it('일찍 일어나면 준비하고 남는 시간', () => {
+    const v = vm(now, { wakeAt: at(2026, 12, 2, 7, 30) });
+    expect(v.wake).toEqual({
+      label: '일어날 시간',
+      value: '오전 7:30',
+      a11y: '일어날 시간, 오전 7시 30분, 직접 정한 시간',
+    });
+    expect(v.wakeNote).toEqual({ text: '직접 정했어요 · 준비하고 25분 남아요', tone: 'muted' });
+  });
+
+  it('늦게 일어나면 모자라는 시간을 경고', () => {
+    const v = vm(now, { wakeAt: at(2026, 12, 2, 8, 10) });
+    expect(v.wakeNote).toEqual({ text: '직접 정했어요 · 준비 시간이 15분 모자라요', tone: 'warn' });
+  });
+
+  it('딱 맞으면', () => {
+    const v = vm(now, { wakeAt: at(2026, 12, 2, 7, 55) });
+    expect(v.wakeNote).toEqual({ text: '직접 정했어요 · 준비 시간에 딱 맞아요', tone: 'muted' });
   });
 });

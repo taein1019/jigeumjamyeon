@@ -32,6 +32,8 @@ export interface MainViewModel {
   /** 늦음 상태에서는 숨김. 지난 경우 "30분 지났어요"(warn/danger 색) */
   bed: (RowVM & { tone: 'warn' | 'danger' | null }) | null;
   prep: RowVM;
+  /** 기상 시각을 직접 정했을 때만: 준비하고 남는/모자라는 시간 */
+  wakeNote?: { text: string; tone: 'muted' | 'warn' };
   /** 수면 주기 추천을 켰을 때만 */
   cycleHint?: string;
   /** 버튼 문구용 "오전 7:55" */
@@ -55,6 +57,12 @@ const PILL: Record<Exclude<SleepTone, 'warn'>, string> = {
   danger: '잠이 많이 부족해요. 바로 누워요',
   late: '준비 시간이 출발까지 남은 시간보다 길어요',
 };
+
+function wakeNote(spareMin: number): NonNullable<MainViewModel['wakeNote']> {
+  if (spareMin < 0) return { text: `직접 정했어요 · 준비 시간이 ${formatDuration(-spareMin)} 모자라요`, tone: 'warn' };
+  if (spareMin === 0) return { text: '직접 정했어요 · 준비 시간에 딱 맞아요', tone: 'muted' };
+  return { text: `직접 정했어요 · 준비하고 ${formatDuration(spareMin)} 남아요`, tone: 'muted' };
+}
 
 export function buildMainViewModel(r: CalcResult, o: MainViewOptions): MainViewModel {
   const clock = (d: Date) => formatClock(d, { use24h: o.use24h });
@@ -88,7 +96,7 @@ export function buildMainViewModel(r: CalcResult, o: MainViewOptions): MainViewM
   const wake = {
     label: '일어날 시간',
     value: clock(r.wakeAt),
-    a11y: `일어날 시간, ${formatClockA11y(r.wakeAt)}`,
+    a11y: `일어날 시간, ${formatClockA11y(r.wakeAt)}${r.wakeFixed ? ', 직접 정한 시간' : ''}`,
   };
 
   const bedLabel = `${formatDuration(o.targetSleepMin)} 자려면`;
@@ -108,6 +116,7 @@ export function buildMainViewModel(r: CalcResult, o: MainViewOptions): MainViewM
         };
 
   const vm: MainViewModel = { tone, depart, hero, wake, bed, prep, wakeText: clock(r.wakeAt) };
+  if (r.wakeFixed) vm.wakeNote = wakeNote(r.spareMin);
   if (o.cycleMode) {
     const hint = cycleWakeHint(o.now, r.wakeAt, o.fallAsleepMin);
     if (hint) vm.cycleHint = `수면 주기에 맞추면 ${clock(hint)}에 일어나는 게 개운해요`;

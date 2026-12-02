@@ -2,6 +2,7 @@ import {
   computeSleep,
   hhmmToDate,
   resolveDepartAt,
+  resolveWakeAt,
   toHHmm,
   type CalcInput,
   type PrepItemInput,
@@ -211,5 +212,55 @@ describe('수면 주기 추천 (90분)', () => {
   it('wakePassed면 후보 없음(빈 배열)', () => {
     const r = computeSleep(input(at(2026, 12, 2, 8, 20), '09:00', { cycleMode: true }));
     expect(r.cycleOptions).toEqual([]);
+  });
+});
+
+describe('일어날 시간 직접 정하기', () => {
+  const NOW = at(2026, 12, 1, 22, 0);
+  const DEPART = at(2026, 12, 2, 9, 0);
+
+  it('resolveWakeAt: 출발 전 가장 가까운 그 시각', () => {
+    expect(resolveWakeAt(NOW, DEPART, '07:30')).toEqual({ wakeAt: at(2026, 12, 2, 7, 30) });
+    expect(resolveWakeAt(NOW, DEPART, '23:30')).toEqual({ wakeAt: at(2026, 12, 1, 23, 30) });
+  });
+
+  it('출발과 같은 시각까지는 된다', () => {
+    expect(resolveWakeAt(NOW, DEPART, '09:00')).toEqual({ wakeAt: DEPART });
+  });
+
+  it('지금보다 이르면 past', () => {
+    expect(resolveWakeAt(NOW, DEPART, '21:30')).toEqual({ problem: 'past' });
+    expect(resolveWakeAt(NOW, DEPART, '22:00')).toEqual({ problem: 'past' });
+  });
+
+  it('출발보다 12시간 넘게 앞서면 tooFar (출발보다 늦은 시각을 고른 경우 포함)', () => {
+    const early = at(2026, 12, 1, 18, 0);
+    expect(resolveWakeAt(early, DEPART, '20:30')).toEqual({ problem: 'tooFar' });
+    expect(resolveWakeAt(early, DEPART, '21:00')).toEqual({ wakeAt: at(2026, 12, 1, 21, 0) });
+    expect(resolveWakeAt(NOW, DEPART, '09:30')).toEqual({ problem: 'past' });
+    expect(resolveWakeAt(at(2026, 12, 2, 0, 0), DEPART, '09:30')).toEqual({ problem: 'past' });
+  });
+
+  it('직접 정한 기상 시각으로 계산하고, 준비하고 남는 시간을 알려준다', () => {
+    const r = computeSleep(input(NOW, '09:00', { wakeAt: at(2026, 12, 2, 7, 30) }));
+    expect(r.wakeFixed).toBe(true);
+    expect(r.wakeAt).toEqual(at(2026, 12, 2, 7, 30));
+    expect(r.autoWakeAt).toEqual(at(2026, 12, 2, 7, 55));
+    expect(r.spareMin).toBe(25);
+    expect(r.sleepNowMin).toBe(9 * 60 + 15);
+    expect(hm(r.bedAt)).toBe('23:45');
+    expect(r.status).toBe('ok');
+  });
+
+  it('자동보다 늦게 정하면 spareMin이 음수', () => {
+    const r = computeSleep(input(NOW, '09:00', { wakeAt: at(2026, 12, 2, 8, 10) }));
+    expect(r.spareMin).toBe(-15);
+  });
+
+  it('자동이면 wakeFixed false, spareMin 0, autoWakeAt = wakeAt', () => {
+    const r = computeSleep(input(NOW, '09:00'));
+    expect(r.wakeFixed).toBe(false);
+    expect(r.spareMin).toBe(0);
+    expect(r.autoWakeAt).toEqual(r.wakeAt);
   });
 });

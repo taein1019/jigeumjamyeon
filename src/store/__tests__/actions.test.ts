@@ -1,4 +1,4 @@
-import { activePreset, addAlarmLog, cancelAlarmLog, selectPreset, setDepartTime, setTargetSleep } from '../actions';
+import { activePreset, addAlarmLog, cancelAlarmLog, selectPreset, setDepartTime, setTargetSleep, setWakeTime } from '../actions';
 import { createDefaultPreset, createDefaultState, defaultAlarmMethod } from '../defaults';
 
 const NOW = new Date(2026, 11, 1, 22, 0);
@@ -59,6 +59,20 @@ describe('setDepartTime', () => {
 
   it('잘못된 형식은 에러', () => {
     expect(() => setDepartTime(createDefaultState(NOW, 'ios'), '8:30')).toThrow();
+  });
+});
+
+describe('setWakeTime', () => {
+  it('직접 정한 기상 시각을 lastInput에 저장하고, null이면 자동으로 되돌린다', () => {
+    const s = createDefaultState(NOW, 'ios');
+    expect(s.lastInput.wakeTime).toBeUndefined();
+    const fixed = setWakeTime(s, '07:30');
+    expect(fixed.lastInput.wakeTime).toBe('07:30');
+    expect(setWakeTime(fixed, null).lastInput.wakeTime).toBeUndefined();
+  });
+
+  it('잘못된 형식은 에러', () => {
+    expect(() => setWakeTime(createDefaultState(NOW, 'ios'), '7:30')).toThrow();
   });
 });
 

@@ -61,7 +61,7 @@ describe('보이는 순서 = 하는 순서', () => {
     await render(<MainScreen />);
     expect(screen.getByText('내일 오전 9:00에 나가요')).toBeTruthy();
     expect(label('지금 자면 9시간 40분 잘 수 있어요. 충분히 잘 수 있어요')).toBeTruthy();
-    expect(label('일어날 시간, 오전 7시 55분')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '일어날 시간, 오전 7시 55분' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '7시간 30분 자려면, 밤 12시 10분까지 누워요' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '준비 시간, 1시간 5분' })).toBeTruthy();
     expect(screen.getByLabelText('자기 10분 전에 알려주기')).toBeTruthy();
@@ -83,6 +83,30 @@ describe('보이는 순서 = 하는 순서', () => {
     expect(router.push).toHaveBeenCalledWith('/target-sleep');
     await fireEvent.press(screen.getByTestId('prep-row'));
     expect(router.push).toHaveBeenCalledWith('/routine');
+    await fireEvent.press(screen.getByTestId('wake-row'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/depart-time', params: { kind: 'wake' } });
+  });
+});
+
+describe('일어날 시간을 직접 정했을 때', () => {
+  it('정한 시각으로 계산하고, 준비하고 남는 시간 + 자동으로 되돌리기', async () => {
+    useAppStore.getState().setWakeTime('07:30');
+    await render(<MainScreen />);
+    expect(screen.getByRole('button', { name: '일어날 시간, 오전 7시 30분, 직접 정한 시간' })).toBeTruthy();
+    expect(screen.getByText('직접 정했어요 · 준비하고 25분 남아요')).toBeTruthy();
+    expect(label('지금 자면 9시간 15분 잘 수 있어요. 충분히 잘 수 있어요')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '오전 7:30에 깨워주세요' })).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('wake-reset'));
+    expect(useAppStore.getState().lastInput.wakeTime).toBeUndefined();
+    expect(screen.queryByTestId('wake-note')).toBeNull();
+    expect(screen.getByRole('button', { name: '오전 7:55에 깨워주세요' })).toBeTruthy();
+  });
+
+  it('준비 시간보다 늦게 정하면 경고', async () => {
+    useAppStore.getState().setWakeTime('08:10');
+    await render(<MainScreen />);
+    expect(screen.getByText('직접 정했어요 · 준비 시간이 15분 모자라요')).toBeTruthy();
   });
 });
 

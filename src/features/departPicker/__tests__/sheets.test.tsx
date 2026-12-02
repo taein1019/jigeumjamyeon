@@ -73,22 +73,59 @@ describe('출발 시간 시트', () => {
   });
 });
 
-describe('목표 수면 시트', () => {
-  it('30분 단위, "이 시간으로 정하기"를 눌러야 저장', async () => {
-    await render(<TargetSleepSheet />);
-    await fireEvent.press(screen.getByTestId('target-inc'));
-    expect(screen.getByText('8시간')).toBeTruthy();
-    expect(useAppStore.getState().settings.targetSleepMin).toBe(450);
-    await fireEvent.press(screen.getByRole('button', { name: '이 시간으로 정하기' }));
-    expect(useAppStore.getState().settings.targetSleepMin).toBe(480);
-    expect(useAppStore.getState().lastInput.targetSleepMin).toBe(480);
+describe('일어날 시간 시트 (kind=wake)', () => {
+  beforeEach(() => params.mockReturnValue({ kind: 'wake' }));
+
+  it('지금 계산된 기상 시각에서 시작하고, 자동 값을 알려준다', async () => {
+    await render(<DepartTimeSheet />);
+    expect(screen.getByText('몇 시에 일어날까요?')).toBeTruthy();
+    expect(screen.getByTestId('wake-auto-hint')).toHaveTextContent(
+      '오전 9:00에 나가려면 준비 시간에 맞춰 오전 7:55에 일어나면 돼요',
+    );
   });
 
-  it('6~9시간 범위', async () => {
+  it('고른 시각을 "이 시간으로 정하기"로 저장', async () => {
+    await render(<DepartTimeSheet />);
+    await fireEvent(screen.getByTestId('depart-picker'), 'valueChange', {}, new Date(2026, 11, 2, 7, 30));
+    expect(useAppStore.getState().lastInput.wakeTime).toBeUndefined();
+    await fireEvent.press(screen.getByRole('button', { name: '이 시간으로 정하기' }));
+    expect(useAppStore.getState().lastInput.wakeTime).toBe('07:30');
+    expect(useAppStore.getState().lastInput.departTime).toBe('09:00');
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it('자동 값과 같은 시각을 고르면 자동으로 되돌린다', async () => {
+    useAppStore.getState().setWakeTime('07:30');
+    await render(<DepartTimeSheet />);
+    await fireEvent(screen.getByTestId('depart-picker'), 'valueChange', {}, new Date(2026, 11, 2, 7, 55));
+    await fireEvent.press(screen.getByRole('button', { name: '이 시간으로 정하기' }));
+    expect(useAppStore.getState().lastInput.wakeTime).toBeUndefined();
+  });
+
+  it('이미 지난 시각이면 안내하고 저장하지 않는다', async () => {
+    await render(<DepartTimeSheet />);
+    await fireEvent(screen.getByTestId('depart-picker'), 'valueChange', {}, new Date(2026, 11, 1, 21, 0));
+    expect(screen.getByTestId('wake-problem')).toHaveTextContent('이미 지난 시간이에요. 더 늦은 시간을 골라요');
+    await fireEvent.press(screen.getByRole('button', { name: '이 시간으로 정하기' }));
+    expect(useAppStore.getState().lastInput.wakeTime).toBeUndefined();
+    expect(router.back).not.toHaveBeenCalled();
+  });
+});
+
+describe('목표 수면 시트', () => {
+  it('권장·잠 주기 안내와 6~9시간 목록', async () => {
     await render(<TargetSleepSheet />);
-    for (let i = 0; i < 10; i++) await fireEvent.press(screen.getByTestId('target-dec'));
-    expect(screen.getByText('6시간')).toBeTruthy();
-    for (let i = 0; i < 10; i++) await fireEvent.press(screen.getByTestId('target-inc'));
-    expect(screen.getByText('9시간')).toBeTruthy();
+    expect(screen.getByTestId('sleep-guide')).toHaveTextContent(/7~9시간/);
+    expect(screen.getAllByRole('radio')).toHaveLength(7);
+    expect(screen.getByRole('radio', { name: '7시간 30분, 추천 · 깨기 편해요' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '6시간 30분' })).not.toBeChecked();
+  });
+
+  it('누르면 바로 저장하고 닫힌다', async () => {
+    await render(<TargetSleepSheet />);
+    await fireEvent.press(screen.getByRole('radio', { name: '8시간, 권장' }));
+    expect(useAppStore.getState().settings.targetSleepMin).toBe(480);
+    expect(useAppStore.getState().lastInput.targetSleepMin).toBe(480);
+    expect(router.back).toHaveBeenCalled();
   });
 });

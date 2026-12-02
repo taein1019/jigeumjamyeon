@@ -54,6 +54,8 @@ export interface AlarmLog {
 
 export interface LastInput {
   departTime: HHmm;
+  /** 직접 정한 기상 시각. 없으면 출발 − 준비로 계산 */
+  wakeTime?: HHmm;
   targetSleepMin: number;
 }
 
