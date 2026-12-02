@@ -70,11 +70,23 @@ describe('Stepper', () => {
 });
 
 describe('Toggle', () => {
-  it('바꾸면 onValueChange(next)', async () => {
+  it('누르면 onValueChange(next)', async () => {
     const onChange = jest.fn();
     await render(<Toggle testID="t" value={false} onValueChange={onChange} accessibilityLabel="씻기 포함" />);
-    await fireEvent(screen.getByTestId('t'), 'valueChange', true);
+    await fireEvent.press(screen.getByTestId('t'));
     expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it('한 번 누르면 한 번만 바뀐다 — 스위치 자체는 터치를 받지 않고 둘레 하나만 받는다', async () => {
+    const onChange = jest.fn();
+    await render(<Toggle testID="t" value onValueChange={onChange} accessibilityLabel="씻기 포함" />);
+    // 실기기에서 스위치 위를 누르면 둘레(누르기)와 시스템 스위치(값 바뀜)가 함께 반응하던 문제.
+    // 시스템 스위치가 실제 터치를 못 받도록 pointerEvents="none" 안에 있어야 한다.
+    const sw = screen.getByTestId('t');
+    expect(sw.parent?.props.pointerEvents).toBe('none');
+    await fireEvent.press(sw);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(false);
   });
 });
 
