@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 
 import MainScreen from '@/app/index';
 import { setWakeAlarm } from '@/features/alarm/wakeAlarm';
+import { navigateAfterSheet } from '@/features/navigation/afterSheet';
 import { ensureReminderPermission } from '@/features/reminder/ensurePermission';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -11,6 +12,10 @@ jest.mock('expo-router', () => {
   return {
     router: { push: jest.fn(), back: jest.fn() },
     Redirect: ({ href }: { href: string }) => <Text>redirect:{href}</Text>,
+    useFocusEffect: (effect: () => void) => {
+      const { useEffect } = jest.requireActual('react');
+      useEffect(effect, [effect]);
+    },
   };
 });
 
@@ -143,4 +148,12 @@ describe('기상 알람 버튼', () => {
     await render(<MainScreen />);
     expect(screen.getByText('어제 맞춘 알람: 오전 7:30')).toBeTruthy();
   });
+});
+
+it('시트에서 "편집하기"를 눌렀으면 메인이 다시 보일 때 루틴 화면으로 간다', async () => {
+  const { router } = jest.requireMock('expo-router');
+  navigateAfterSheet('/routine');
+  expect(router.back).toHaveBeenCalled();
+  await render(<MainScreen />);
+  expect(router.push).toHaveBeenCalledWith('/routine');
 });

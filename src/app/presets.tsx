@@ -4,6 +4,7 @@ import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button } from '@/components';
+import { navigateAfterSheet } from '@/features/navigation/afterSheet';
 import { PresetRow } from '@/features/presets/PresetRow';
 import { hhmmToDate } from '@/lib/sleepCalc';
 import { formatClock, formatClockA11y, formatDuration } from '@/lib/timeFormat';
@@ -11,10 +12,9 @@ import { presetTotalMin } from '@/store/routineActions';
 import { useAppStore } from '@/store/useAppStore';
 import { useTheme } from '@/theme/ThemeProvider';
 
-/** 시트를 닫고 준비 루틴 편집 화면으로 */
+/** 시트를 닫은 뒤 준비 루틴 편집 화면으로 */
 function goToRoutine() {
-  router.back();
-  router.push('/routine');
+  navigateAfterSheet('/routine');
 }
 
 /** 03 루틴 프리셋 시트 — 고르기 / 복제 / 삭제 / 새로 만들기 */
@@ -33,7 +33,8 @@ export default function PresetsSheet() {
     ]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: t.color.surface }}>
+    // 시트 안에는 내용 뷰가 하나만 있어야 레이아웃이 맞다 (평탄화되지 않게 collapsable=false)
+    <View collapsable={false} style={{ flex: 1, backgroundColor: t.color.surface }}>
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: t.space.lg, paddingTop: t.space.xl, gap: t.space.sm }}
       >
@@ -66,6 +67,7 @@ export default function PresetsSheet() {
       </ScrollView>
 
       <View
+        collapsable={false}
         style={{
           paddingHorizontal: t.space.lg,
           paddingTop: t.space.md,

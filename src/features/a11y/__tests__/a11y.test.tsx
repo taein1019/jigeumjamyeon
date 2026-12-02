@@ -17,6 +17,10 @@ jest.mock('expo-router', () => {
   return {
     router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() },
     Redirect: ({ href }: { href: string }) => <Text>redirect:{href}</Text>,
+    useFocusEffect: (effect: () => void) => {
+      const { useEffect } = jest.requireActual('react');
+      useEffect(effect, [effect]);
+    },
     useLocalSearchParams: () => ({}),
   };
 });

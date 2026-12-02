@@ -36,7 +36,9 @@ export default function DepartTimeSheet() {
   const subLabel = preset ? '이 루틴을 고르면 자동으로 들어가요' : departDayLabel(resolveDepartAt(now, departTime).departDay);
 
   return (
+    // 시트 안에는 내용 뷰가 하나만 있어야 레이아웃이 맞다 (평탄화되지 않게 collapsable=false)
     <View
+      collapsable={false}
       style={{
         backgroundColor: t.color.surface,
         paddingHorizontal: t.space.xl,

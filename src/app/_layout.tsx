@@ -49,6 +49,10 @@ function ThemedStack() {
         <Stack.Screen name="depart-time" options={{ ...sheet, sheetAllowedDetents: 'fitToContents' }} />
         <Stack.Screen name="presets" options={{ ...sheet, sheetAllowedDetents: PRESETS_DETENTS }} />
         <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
+        {/* 일반 화면은 카드로 명시 (아래에 시트가 있어도 모달로 바뀌지 않게) */}
+        <Stack.Screen name="routine" options={{ presentation: 'card' }} />
+        <Stack.Screen name="settings" options={{ presentation: 'card' }} />
+        <Stack.Screen name="dev/components" options={{ presentation: 'card' }} />
       </Stack>
     </ToastProvider>
   );

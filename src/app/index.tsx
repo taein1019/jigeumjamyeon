@@ -1,4 +1,5 @@
-import { Redirect } from 'expo-router';
+import { Redirect, router, useFocusEffect } from 'expo-router';
+import { useCallback } from 'react';
 import { AlarmClock, AlarmClockCheck, BellRing } from 'lucide-react-native';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,6 +10,7 @@ import { openDepartPicker } from '@/features/departPicker/openDepartPicker';
 import { CycleChips } from '@/features/main/CycleChips';
 import { LateCard } from '@/features/main/LateCard';
 import { MainHeader } from '@/features/main/MainHeader';
+import { takePendingNavigation } from '@/features/navigation/afterSheet';
 import { WakeBedCard } from '@/features/main/WakeBedCard';
 import { useReminderToggle } from '@/features/reminder/useReminderToggle';
 import { useMainScreen } from '@/hooks/useMainScreen';
@@ -35,6 +37,14 @@ function MainScreen() {
   const setDepartTime = useAppStore((s) => s.setDepartTime);
   const setTargetSleep = useAppStore((s) => s.setTargetSleep);
   const reminder = useReminderToggle();
+
+  // 시트(루틴 바꾸기)에서 "편집하기"를 눌렀으면 시트가 닫힌 뒤 여기서 이동한다
+  useFocusEffect(
+    useCallback(() => {
+      const next = takePendingNavigation();
+      if (next) router.push(next);
+    }, []),
+  );
 
   const openPicker = (fine: boolean) =>
     openDepartPicker({ departTime: lastInput.departTime, use24h: settings.use24h, fine, onChange: setDepartTime });

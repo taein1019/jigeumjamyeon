@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
 import PresetsSheet from '@/app/presets';
+import { takePendingNavigation } from '@/features/navigation/afterSheet';
 import { useAppStore } from '@/store/useAppStore';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn() } }));
@@ -54,6 +55,9 @@ it('새 루틴 만들기 → 선택하고 편집 화면으로', async () => {
   await fireEvent.press(screen.getByRole('button', { name: '새 루틴 만들기' }));
   expect(state().presets).toHaveLength(2);
   expect(state().settings.activePresetId).toBe(state().presets[1].id);
+  // 시트가 열린 채로 push하지 않는다 — 닫고 나서 메인이 이동한다
   expect(router.back).toHaveBeenCalled();
-  expect(router.push).toHaveBeenCalledWith('/routine');
+  expect(router.push).not.toHaveBeenCalled();
+  expect(takePendingNavigation()).toBe('/routine');
+  expect(takePendingNavigation()).toBeNull();
 });
