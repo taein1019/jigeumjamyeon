@@ -55,6 +55,7 @@ export function WakeBedCard({ wake, bed, targetSleepMin, onChangeTarget, density
           min={TARGET_SLEEP_MIN}
           max={TARGET_SLEEP_MAX}
           format={formatDurationShort}
+          compact
         />
       </View>
     </Card>

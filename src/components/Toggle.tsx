@@ -1,4 +1,4 @@
-import { Switch } from 'react-native';
+import { Platform, Pressable, Switch } from 'react-native';
 
 import { useTheme } from '@/theme/ThemeProvider';
 
@@ -13,22 +13,39 @@ export interface ToggleProps {
   testID?: string;
 }
 
-/** 시스템 스위치에 토큰 색만 입힌다 (접근성·조작감은 OS 기본 그대로). */
+/**
+ * 시스템 스위치에 토큰 색만 입힌다 (조작감·스크린리더는 OS 기본 그대로).
+ * 스위치 자체는 31pt라, 둘레를 눌러도 바뀌도록 44pt 이상으로 감싼다.
+ */
 export function Toggle({ value, onValueChange, accessibilityLabel, disabled, testID }: ToggleProps) {
   const t = useTheme();
+  const change = (next: boolean) => {
+    selectionHaptic();
+    onValueChange(next);
+  };
   return (
-    <Switch
-      testID={testID}
-      value={value}
+    <Pressable
+      accessible={false}
       disabled={disabled}
-      accessibilityLabel={accessibilityLabel}
-      onValueChange={(next) => {
-        selectionHaptic();
-        onValueChange(next);
+      onPress={() => change(!value)}
+      style={{
+        minWidth: t.size.toggleTouchWidth,
+        minHeight: t.size.minTouch,
+        alignItems: 'center',
+        justifyContent: 'center',
       }}
-      trackColor={{ false: t.color.line, true: t.color.accent }}
-      ios_backgroundColor={t.color.line}
-      thumbColor={t.color.text}
-    />
+    >
+      <Switch
+        testID={testID}
+        value={value}
+        disabled={disabled}
+        accessibilityLabel={accessibilityLabel}
+        onValueChange={change}
+        // 꺼진 상태도 카드 배경과 3:1 이상 구분되도록 muted 사용
+        trackColor={{ false: t.color.muted, true: t.color.accent }}
+        ios_backgroundColor={t.color.muted}
+        thumbColor={Platform.OS === 'android' ? t.color.surface : undefined}
+      />
+    </Pressable>
   );
 }

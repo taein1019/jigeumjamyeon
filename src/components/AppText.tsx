@@ -19,6 +19,8 @@ export function AppText({ variant = 'body', tone = 'text', align, style, ...rest
   return (
     <Text
       maxFontSizeMultiplier={t.maxFontScale[variant]}
+      // 한국어를 글자 중간이 아니라 단어 단위로 줄바꿈 (iOS)
+      lineBreakStrategyIOS="hangul-word"
       {...rest}
       style={[t.text[variant], { color: t.color[tone] }, align ? { textAlign: align } : null, style]}
     />

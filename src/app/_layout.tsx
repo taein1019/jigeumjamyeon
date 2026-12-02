@@ -1,6 +1,8 @@
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect } from 'react';
 import { View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -24,6 +26,10 @@ function BedtimeReminderSync() {
 
 function ThemedStack() {
   const t = useTheme();
+  // 시트·키보드가 열릴 때 비치는 앱 바깥 배경도 테마를 따라간다
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(t.color.bg).catch(() => {});
+  }, [t.color.bg]);
   const sheet = {
     presentation: 'formSheet' as const,
     sheetGrabberVisible: true,

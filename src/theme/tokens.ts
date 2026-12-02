@@ -77,6 +77,10 @@ export const size = {
   iconStroke: 1.8,
   /** 스테퍼 가운데 값 영역 ("1시간 30분"이 줄바꿈 없이 들어가는 폭) */
   stepperValue: 88,
+  /** 짧은 값("15분", "7h30m")용 좁은 값 영역 */
+  stepperValueCompact: 60,
+  /** 시스템 스위치(31pt)를 감싸 터치 영역을 44 이상으로 */
+  toggleTouchWidth: 60,
   /** 온보딩 진행 점 */
   dot: 8,
   /** 온보딩 대표 아이콘 */

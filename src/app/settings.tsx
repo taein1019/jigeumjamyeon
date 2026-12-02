@@ -53,6 +53,7 @@ export default function SettingsScreen() {
                 onChange={(v) => store().setFallAsleep(v)}
                 step={FALL_ASLEEP_STEP}
                 max={FALL_ASLEEP_MAX}
+                compact
               />
             }
           />
@@ -69,6 +70,7 @@ export default function SettingsScreen() {
                 min={TARGET_SLEEP_MIN}
                 max={TARGET_SLEEP_MAX}
                 format={formatDurationShort}
+                compact
               />
             }
           />
