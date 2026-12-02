@@ -45,7 +45,6 @@ export interface ResultVM {
     captionTone: 'muted' | 'warn';
     a11y: string;
   };
-  alarmButton: { label: string };
   cycles?: CycleChipVM[];
 }
 
@@ -109,7 +108,6 @@ export function buildMainViewModel(r: CalcResult, { targetSleepMin, use24h }: Ma
       captionTone: r.untilBedMin < 0 ? 'warn' : 'muted',
       a11y: `${bedLabel} ${formatClockA11y(r.bedAt)}${bedSuffix}. ${bedCaption}`,
     },
-    alarmButton: { label: `${clock(r.wakeAt)} 알람 맞추기` },
   };
 
   if (r.cycleOptions) {

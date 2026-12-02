@@ -10,7 +10,11 @@
     "backgroundColor": "#0F1220",
     "ios": {
       "bundleIdentifier": "com.taeincompany.jigeumjamyeon",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSAlarmKitUsageDescription": "나가야 하는 시간에 맞춰 기상 알람을 울리려면 알람 권한이 필요해요.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.taeincompany.jigeumjamyeon",
@@ -39,6 +43,17 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "6c96f7ce-cfdf-41f7-82d8-627907efa0ff"
+      }
+    },
+    "owner": "taein1019"
   }
 }

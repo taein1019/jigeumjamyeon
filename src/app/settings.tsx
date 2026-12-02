@@ -140,6 +140,13 @@ export default function SettingsScreen() {
         </SettingSection>
 
         <View style={{ gap: t.space.md }}>
+          {__DEV__ ? (
+            <Button
+              variant="secondary"
+              label="개발자 도구 (알람 테스트)"
+              onPress={() => router.push('/dev/components')}
+            />
+          ) : null}
           <Button
             variant="secondary"
             label="처음 안내 다시 보기"

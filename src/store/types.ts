@@ -43,6 +43,8 @@ export interface AlarmLog {
   wakeAt: string;
   method: AlarmMethod;
   createdAt: string;
+  /** 앱이 나중에 지울 수 있는 알람의 ID (AlarmKit UUID, 알림 ID들). 시계 앱 알람은 없음 */
+  externalIds?: string[];
 }
 
 export interface LastInput {

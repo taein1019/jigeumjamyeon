@@ -1,4 +1,4 @@
-import { activePreset, selectPreset, setDepartTime, setTargetSleep } from '../actions';
+import { activePreset, addAlarmLog, selectPreset, setDepartTime, setTargetSleep } from '../actions';
 import { createDefaultPreset, createDefaultState, defaultAlarmMethod } from '../defaults';
 
 const NOW = new Date(2026, 11, 1, 22, 0);
@@ -67,6 +67,19 @@ describe('setTargetSleep', () => {
     expect(setTargetSleep(s, 480).lastInput.targetSleepMin).toBe(480);
     expect(setTargetSleep(s, 120).lastInput.targetSleepMin).toBe(240);
     expect(setTargetSleep(s, 700).lastInput.targetSleepMin).toBe(600);
+  });
+});
+
+describe('addAlarmLog', () => {
+  it('최근 것이 앞, 14개까지만', () => {
+    let s = createDefaultState(NOW, 'ios');
+    for (let i = 0; i < 20; i++) {
+      const created = new Date(2026, 10, i + 1, 23, 0).toISOString();
+      s = addAlarmLog(s, { id: `a${i}`, wakeAt: created, createdAt: created, method: 'iosAlarmKit' });
+    }
+    expect(s.alarmLogs).toHaveLength(14);
+    expect(s.alarmLogs[0].id).toBe('a19');
+    expect(s.alarmLogs.at(-1)!.id).toBe('a6');
   });
 });
 

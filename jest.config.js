@@ -13,6 +13,7 @@ const shared = {
   preset: 'jest-expo',
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
+    '^@modules/(.*)$': '<rootDir>/modules/$1',
     // 실제 패키지는 ESM(.mjs)이고 아이콘 수천 개를 불러와 느리다 → 가벼운 목으로 대체
     '^lucide-react-native$': '<rootDir>/jest/lucide-react-native.js',
   },

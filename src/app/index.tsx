@@ -1,10 +1,10 @@
 import { Redirect } from 'expo-router';
-import { AlarmClock, BellRing } from 'lucide-react-native';
+import { AlarmClock, AlarmClockCheck, BellRing } from 'lucide-react-native';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, IconButton, ResultCard, TimeCard } from '@/components';
-import { setWakeAlarm } from '@/features/alarm';
+import { AppText, Button, IconButton, ResultCard, TimeCard } from '@/components';
+import { useWakeAlarm } from '@/features/alarm/useWakeAlarm';
 import { openDepartPicker } from '@/features/departPicker/openDepartPicker';
 import { CycleChips } from '@/features/main/CycleChips';
 import { LateCard } from '@/features/main/LateCard';
@@ -30,7 +30,8 @@ function MainScreen() {
   const density = height < COMPACT_BELOW_HEIGHT ? 'compact' : 'regular';
   const gap = density === 'compact' ? t.space.sm : t.space.md;
 
-  const { vm, result, preset, settings, lastInput } = useMainScreen();
+  const { vm, now, result, preset, settings, lastInput } = useMainScreen();
+  const alarm = useWakeAlarm(result, now);
   const setDepartTime = useAppStore((s) => s.setDepartTime);
   const setTargetSleep = useAppStore((s) => s.setTargetSleep);
   const reminder = useReminderToggle();
@@ -89,6 +90,17 @@ function MainScreen() {
 
       {vm.kind === 'result' ? (
         <SafeAreaView edges={['bottom']} style={{ backgroundColor: t.color.bg }}>
+          {alarm.lastLabel ? (
+            <AppText
+              testID="last-alarm"
+              variant="caption"
+              tone="muted"
+              align="center"
+              style={{ paddingTop: t.space.xs }}
+            >
+              {alarm.lastLabel}
+            </AppText>
+          ) : null}
           <View
             style={{
               flexDirection: 'row',
@@ -110,9 +122,10 @@ function MainScreen() {
             <Button
               testID="alarm"
               style={{ flex: 1 }}
-              icon={AlarmClock}
-              label={vm.alarmButton.label}
-              onPress={() => setWakeAlarm(result.wakeAt)}
+              icon={alarm.alreadySet ? AlarmClockCheck : AlarmClock}
+              label={alarm.label}
+              disabled={alarm.busy}
+              onPress={alarm.press}
             />
           </View>
         </SafeAreaView>

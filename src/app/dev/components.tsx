@@ -1,10 +1,12 @@
 import { Redirect, router } from 'expo-router';
 import { AlarmClock, BellRing, ChevronDown, ChevronLeft, Moon, Settings, Sun } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Alert, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppText, Button, Chip, IconButton, ResultCard, Stepper, TimeCard, Toggle } from '@/components';
+import { setWakeAlarm } from '@/features/alarm/wakeAlarm';
+import type { AlarmMethod } from '@/store/types';
 import { formatClock, formatClockA11y, formatDuration, formatDurationShort } from '@/lib/timeFormat';
 import { sleepTone } from '@/lib/sleepTone';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
@@ -25,6 +27,8 @@ export default function DevComponentsScreen() {
     </ThemeProvider>
   );
 }
+
+const TEST_ALARM_DELAY_MS = 60_000;
 
 const TEXT_VARIANTS: TextVariant[] = ['hero', 'number', 'timeInput', 'title', 'bodyStrong', 'body', 'label', 'caption', 'button'];
 
@@ -63,6 +67,23 @@ function Playground({ themeName, onToggleTheme }: { themeName: ThemeName; onTogg
       </View>
 
       <ScrollView contentContainerStyle={{ padding: t.space.lg, gap: t.space.xxl }}>
+        <Section title="알람 테스트 (개발용) · 1분 뒤에 울려요">
+          <Button
+            label="1분 뒤 시스템 알람 (AlarmKit)"
+            icon={AlarmClock}
+            onPress={() => runTestAlarm('iosAlarmKit')}
+          />
+          <Button
+            variant="secondary"
+            label="1분 뒤 알림 방식"
+            icon={BellRing}
+            onPress={() => runTestAlarm('localNotification')}
+          />
+          <AppText variant="caption" tone="muted">
+            누른 뒤 무음 스위치를 켜고 화면을 잠가서 기다려 보세요. 실제 알람 기록에는 남지 않아요.
+          </AppText>
+        </Section>
+
         <Section title="결과 카드 · 롤링 숫자">
           <ResultCard
             label="지금 자면"
@@ -175,6 +196,20 @@ function Playground({ themeName, onToggleTheme }: { themeName: ThemeName; onTogg
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+/** 지금부터 1분 뒤로 기상 알람을 맞추고 결과를 그대로 보여준다 (실기기 확인용). */
+async function runTestAlarm(method: AlarmMethod) {
+  const wakeAt = new Date(Date.now() + TEST_ALARM_DELAY_MS);
+  try {
+    const res = await setWakeAlarm({ wakeAt, body: '테스트 알람이에요', method });
+    const detail = res.ok
+      ? `방식: ${res.method}${res.fellBack ? ' (알림으로 대체됨)' : ''}\nID: ${(res.externalIds ?? []).join(', ') || '-'}`
+      : `실패: ${res.reason}`;
+    Alert.alert(`${formatClock(wakeAt)} 테스트 알람`, detail);
+  } catch (e) {
+    Alert.alert('테스트 알람 오류', String(e));
+  }
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {

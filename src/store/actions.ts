@@ -3,8 +3,16 @@
  */
 import { parseHHmm } from '@/lib/sleepCalc';
 
-import { TARGET_SLEEP_MAX, TARGET_SLEEP_MIN } from './defaults';
-import type { HHmm, PersistedState, Preset } from './types';
+import { ALARM_LOG_LIMIT, TARGET_SLEEP_MAX, TARGET_SLEEP_MIN } from './defaults';
+import type { AlarmLog, HHmm, PersistedState, Preset } from './types';
+
+/** 알람 기록은 최근 것부터 ALARM_LOG_LIMIT개만 남긴다. */
+export function addAlarmLog(state: PersistedState, log: AlarmLog): PersistedState {
+  const alarmLogs = [log, ...state.alarmLogs]
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .slice(0, ALARM_LOG_LIMIT);
+  return { ...state, alarmLogs };
+}
 
 export function activePreset(state: PersistedState): Preset {
   return state.presets.find((p) => p.id === state.settings.activePresetId) ?? state.presets[0];

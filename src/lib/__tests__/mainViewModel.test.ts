@@ -52,11 +52,6 @@ describe('buildMainViewModel — 기본 (22:00, 출발 09:00)', () => {
     expect(v.bed.captionTone).toBe('muted');
     expect(v.bed.a11y).toBe('7시간 30분 자려면 새벽 12시 10분까지 누워야 해요. 2시간 10분 남았어요');
   });
-
-  it('주 버튼', () => {
-    if (v.kind !== 'result') throw new Error();
-    expect(v.alarmButton.label).toBe('오전 7:55 알람 맞추기');
-  });
 });
 
 describe('상태별 문구', () => {
@@ -107,7 +102,6 @@ describe('옵션', () => {
     expect(v.depart.time).toBe('09:00');
     expect(v.wake.value).toBe('07:55');
     expect(v.bed.value).toBe('00:10');
-    expect(v.alarmButton.label).toBe('07:55 알람 맞추기');
     // 읽기는 24시간제와 관계없이 같은 형식
     expect(v.wake.a11y).toBe('일어날 시간 오전 7시 55분, 준비 1시간 5분');
   });

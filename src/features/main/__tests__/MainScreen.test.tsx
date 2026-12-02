@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 
 import MainScreen from '@/app/index';
+import { setWakeAlarm } from '@/features/alarm/wakeAlarm';
 import { ensureReminderPermission } from '@/features/reminder/ensurePermission';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -13,6 +15,7 @@ jest.mock('expo-router', () => {
 });
 
 jest.mock('@/features/reminder/ensurePermission', () => ({ ensureReminderPermission: jest.fn() }));
+jest.mock('@/features/alarm/wakeAlarm', () => ({ setWakeAlarm: jest.fn() }));
 
 const initial = useAppStore.getState();
 
@@ -21,10 +24,12 @@ beforeEach(() => {
   jest.useFakeTimers({ now: new Date(2026, 11, 1, 22, 0) });
   useAppStore.setState(initial, true);
   useAppStore.getState().completeOnboarding();
+  jest.clearAllMocks();
 });
 
 afterEach(() => {
   jest.useRealTimers();
+  jest.restoreAllMocks();
 });
 
 it('첫 실행이면 온보딩으로 보낸다', async () => {
@@ -86,5 +91,56 @@ describe('취침 알림 종 버튼', () => {
     await fireEvent.press(screen.getByRole('button', { name: '취침 알림 받기' }));
     await waitFor(() => expect(ensure).toHaveBeenCalled());
     expect(useAppStore.getState().settings.bedtimeReminderMin).toBeNull();
+  });
+});
+
+describe('기상 알람 버튼', () => {
+  const set = setWakeAlarm as jest.MockedFunction<typeof setWakeAlarm>;
+
+  it('누르면 알람을 맞추고 기록을 남긴 뒤 "맞춰져 있어요"로 바뀐다', async () => {
+    set.mockResolvedValue({ ok: true, method: 'iosAlarmKit', fellBack: false, externalIds: ['U1'] });
+    await render(<MainScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: '오전 7:55 알람 맞추기' }));
+    await waitFor(() => expect(useAppStore.getState().alarmLogs).toHaveLength(1));
+    expect(set).toHaveBeenCalledWith(
+      expect.objectContaining({ method: 'iosAlarmKit', body: '오전 9:00 출발이에요' }),
+    );
+    expect(useAppStore.getState().alarmLogs[0]).toMatchObject({ method: 'iosAlarmKit', externalIds: ['U1'] });
+    expect(screen.getByRole('button', { name: '오전 7:55 알람 맞춰져 있어요' })).toBeTruthy();
+  });
+
+  it('이미 맞춘 알람이면 다시 맞출지 먼저 묻는다', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    useAppStore.getState().addAlarmLog({
+      id: 'x',
+      wakeAt: new Date(2026, 11, 2, 7, 55).toISOString(),
+      createdAt: new Date(2026, 11, 1, 21, 0).toISOString(),
+      method: 'iosAlarmKit',
+    });
+    await render(<MainScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: '오전 7:55 알람 맞춰져 있어요' }));
+    expect(alert).toHaveBeenCalledWith('이미 맞춘 알람이 있어요', expect.any(String), expect.any(Array));
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it('권한이 거절되면 설정으로 안내하고 기록은 남기지 않는다', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    set.mockResolvedValue({ ok: false, reason: 'alarmPermissionDenied' });
+    await render(<MainScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: '오전 7:55 알람 맞추기' }));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('알람 권한이 꺼져 있어요', expect.any(String), expect.any(Array)));
+    expect(useAppStore.getState().alarmLogs).toHaveLength(0);
+  });
+
+  it('시계 앱 방식이면 어제 맞춘 알람을 알려준다', async () => {
+    useAppStore.getState().setAlarmMethod('androidClock');
+    useAppStore.getState().addAlarmLog({
+      id: 'y',
+      wakeAt: new Date(2026, 11, 1, 7, 30).toISOString(),
+      createdAt: new Date(2026, 10, 30, 23, 0).toISOString(),
+      method: 'androidClock',
+    });
+    await render(<MainScreen />);
+    expect(screen.getByText('어제 맞춘 알람: 오전 7:30')).toBeTruthy();
   });
 });

@@ -10,7 +10,15 @@ import * as actions from './actions';
 import { createDefaultState } from './defaults';
 import * as routine from './routineActions';
 import * as settings from './settingsActions';
-import type { AlarmMethod, BedtimeReminderMin, HHmm, PersistedState, PrepItem, ThemeMode } from './types';
+import type {
+  AlarmLog,
+  AlarmMethod,
+  BedtimeReminderMin,
+  HHmm,
+  PersistedState,
+  PrepItem,
+  ThemeMode,
+} from './types';
 
 interface AppActions {
   setDepartTime: (departTime: HHmm) => void;
@@ -41,6 +49,8 @@ interface AppActions {
   setAlarmMethod: (method: AlarmMethod) => void;
   completeOnboarding: () => void;
   resetOnboarding: () => void;
+
+  addAlarmLog: (log: AlarmLog) => void;
 }
 
 export type AppState = PersistedState & AppActions;
@@ -89,6 +99,8 @@ export const useAppStore = create<AppState>()(
       setAlarmMethod: (method) => set((s) => settings.setAlarmMethod(s, method)),
       completeOnboarding: () => set((s) => settings.completeOnboarding(s)),
       resetOnboarding: () => set((s) => settings.resetOnboarding(s)),
+
+      addAlarmLog: (log) => set((s) => actions.addAlarmLog(s, log)),
     }),
     {
       name: STORAGE_KEY,
