@@ -4,23 +4,23 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Button, Chip } from '@/components';
-import { MINUTE_STEP } from '@/features/departPicker/openDepartPicker';
+import { AppText, Button } from '@/components';
+import { isTomorrow, MINUTE_STEP } from '@/features/departPicker/openDepartPicker';
 import { useNow } from '@/hooks/useNow';
-import { hhmmToDate, resolveDepartAt, toHHmm } from '@/lib/sleepCalc';
-import { departDayLabel } from '@/lib/timeFormat';
+import { hhmmToDate, toHHmm } from '@/lib/sleepCalc';
+import { formatClock } from '@/lib/timeFormat';
 import { useAppStore } from '@/store/useAppStore';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /**
- * 출발 시간 휠 피커 시트 (iOS formSheet).
- * - 기본: 메인의 "내일 몇 시에 나가요?" — 휠을 돌리면 바로 저장되어 뒤의 결과가 함께 바뀐다.
- * - presetId가 있으면: 그 루틴의 기본 출발 시간.
- * "확인"은 닫기만 한다.
+ * 출발 시간 시트 (iOS formSheet).
+ * - 기본: 메인의 나가는 시간 / presetId가 있으면 그 루틴의 평소 나가는 시간
+ * 휠을 돌려도 바로 바뀌지 않고, "이 시간으로 정하기"를 눌러야 저장된다. 아래로 내려 닫으면 취소.
  */
 export default function DepartTimeSheet() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const now = useNow();
   const { fine, presetId } = useLocalSearchParams<{ fine?: string; presetId?: string }>();
   const [oneMinute, setOneMinute] = useState(fine === '1');
 
@@ -29,52 +29,56 @@ export default function DepartTimeSheet() {
   const setDepartTime = useAppStore((s) => s.setDepartTime);
   const setPresetDepartTime = useAppStore((s) => s.setPresetDepartTime);
   const use24h = useAppStore((s) => s.settings.use24h);
-  const now = useNow();
 
-  const departTime = preset ? preset.defaultDepartTime : mainDepart;
-  const save = (value: string) => (preset ? setPresetDepartTime(preset.id, value) : setDepartTime(value));
-  const subLabel = preset ? '이 루틴을 고르면 자동으로 들어가요' : departDayLabel(resolveDepartAt(now, departTime).departDay);
+  const [draft, setDraft] = useState(preset ? preset.defaultDepartTime : mainDepart);
+  const draftDate = hhmmToDate(draft);
+
+  const confirm = () => {
+    if (preset) setPresetDepartTime(preset.id, draft);
+    else setDepartTime(draft);
+    router.back();
+  };
 
   return (
-    // 시트 안에는 내용 뷰가 하나만 있어야 레이아웃이 맞다 (평탄화되지 않게 collapsable=false)
     <View
+      // 시트 안에는 내용 뷰가 하나만 있어야 레이아웃이 맞다 (평탄화되지 않게 collapsable=false)
       collapsable={false}
       style={{
         backgroundColor: t.color.surface,
         paddingHorizontal: t.space.xl,
         paddingTop: t.space.xl,
-        paddingBottom: Math.max(insets.bottom, t.space.xl),
-        gap: t.space.lg,
+        paddingBottom: Math.max(insets.bottom, t.space.lg),
+        gap: t.space.sm,
       }}
     >
-      <View style={{ gap: t.space.xs }}>
-        <AppText variant="title" accessibilityRole="header">
-          {preset ? `${preset.name} 기본 출발 시간` : '나가는 시간'}
+      <AppText variant="title" accessibilityRole="header">
+        {preset ? '평소 몇 시에 나가요?' : '내일 몇 시에 나가요?'}
+      </AppText>
+      {!preset && isTomorrow(draft, now) ? (
+        <AppText variant="caption" tone="muted" testID="tomorrow-hint">
+          오늘이 아니라 내일 {formatClock(draftDate, { use24h })}이에요
         </AppText>
-        <AppText variant="label" tone="muted">
-          {subLabel}
-        </AppText>
-      </View>
+      ) : null}
 
       <DateTimePicker
-        value={hhmmToDate(departTime)}
+        testID="depart-picker"
+        value={draftDate}
         mode="time"
         display="spinner"
         minuteInterval={oneMinute ? 1 : MINUTE_STEP}
         locale={use24h ? 'en-GB' : 'ko-KR'}
         themeVariant={t.name}
         textColor={t.color.text}
-        onValueChange={(_event, date) => save(toHHmm(date))}
+        onValueChange={(_event, date) => setDraft(toHHmm(date))}
       />
 
-      <Chip
-        label="1분 단위로 고르기"
-        selected={oneMinute}
+      <Button
+        variant="text"
+        label={oneMinute ? '5분 단위로 고르기' : '1분 단위로 고르기'}
         onPress={() => setOneMinute((v) => !v)}
-        accessibilityHint={oneMinute ? '5분 단위로 돌아가요' : '1분 단위로 고를 수 있어요'}
+        style={{ alignSelf: 'center' }}
       />
-
-      <Button label="확인" onPress={() => router.back()} />
+      <Button testID="confirm-depart" label="이 시간으로 정하기" onPress={confirm} />
     </View>
   );
 }

@@ -17,30 +17,27 @@ function plan(now: Date, reminderMin: 0 | 10 | 30 | null, use24h = false) {
   return planBedtimeReminder({ now, result, fallAsleepMin: 15, reminderMin, use24h });
 }
 
-it('10분 전: 새벽 12:00에 "지금 자면 7시간 40분"', () => {
+it('10분 전: 밤 12:00에 "지금 자면 7시간 40분"', () => {
   const p = plan(at(2026, 12, 1, 22, 0), 10)!;
   expect(p.fireAt).toEqual(at(2026, 12, 2, 0, 0));
-  expect(p.title).toBe('10분 뒤 잘 시간이에요');
-  expect(p.body).toBe('지금 자면 7시간 40분 잘 수 있어요 · 오전 7:55 기상');
+  expect(p.title).toBe('10분 뒤에 누우면 딱 좋아요');
+  expect(p.body).toBe('지금 자면 7시간 40분 잘 수 있어요');
 });
 
 it('정각: 자야 할 시각에 "지금 자면 7시간 30분"', () => {
   const p = plan(at(2026, 12, 1, 22, 0), 0)!;
   expect(p.fireAt).toEqual(at(2026, 12, 2, 0, 10));
-  expect(p.title).toBe('잘 시간이에요');
-  expect(p.body).toBe('지금 자면 7시간 30분 잘 수 있어요 · 오전 7:55 기상');
+  expect(p.title).toBe('지금 누울 시간이에요');
+  expect(p.body).toBe('지금 자면 7시간 30분 잘 수 있어요');
 });
 
 it('30분 전', () => {
   const p = plan(at(2026, 12, 1, 22, 0), 30)!;
   expect(p.fireAt).toEqual(at(2026, 12, 1, 23, 40));
-  expect(p.title).toBe('30분 뒤 잘 시간이에요');
-  expect(p.body).toBe('지금 자면 8시간 잘 수 있어요 · 오전 7:55 기상');
+  expect(p.title).toBe('30분 뒤에 누우면 딱 좋아요');
+  expect(p.body).toBe('지금 자면 8시간 잘 수 있어요');
 });
 
-it('24시간제면 기상 시각도 24시간제로', () => {
-  expect(plan(at(2026, 12, 1, 22, 0), 10, true)!.body).toBe('지금 자면 7시간 40분 잘 수 있어요 · 07:55 기상');
-});
 
 it('끄면 없음', () => {
   expect(plan(at(2026, 12, 1, 22, 0), null)).toBeNull();

@@ -18,7 +18,7 @@ export interface StepperProps {
   max?: number;
   /** 기본은 "1시간 5분" 형식 */
   format?: (value: number) => string;
-  /** 값이 짧을 때("15분", "7h30m") 가운데 칸을 좁혀 라벨 자리를 넓힌다 */
+  /** 값이 짧을 때("15분", "30분") 가운데 칸을 좁혀 라벨 자리를 넓힌다 */
   compact?: boolean;
   testID?: string;
 }
@@ -64,7 +64,7 @@ export function Stepper({
         if (e.nativeEvent.actionName === 'increment') move(1);
         if (e.nativeEvent.actionName === 'decrement') move(-1);
       }}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: compact ? t.space.xs : t.space.sm }}
     >
       <StepButton icon={Minus} enabled={canDec} onPress={() => move(-1)} testID={testID && `${testID}-dec`} />
       <AppText variant="label" align="center" style={{ minWidth: compact ? t.size.stepperValueCompact : t.size.stepperValue }}>

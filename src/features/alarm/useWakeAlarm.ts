@@ -2,46 +2,56 @@ import { useMemo, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 
 import { useToast } from '@/components';
-import { alarmNotice } from '@/lib/alarmNotice';
+import { getAlarmState } from '@/lib/alarmState';
 import { createId } from '@/lib/id';
 import type { CalcResult } from '@/lib/sleepCalc';
-import { formatClock } from '@/lib/timeFormat';
+import { formatClock, formatDuration } from '@/lib/timeFormat';
 import { useAppStore } from '@/store/useAppStore';
 
-import { setWakeAlarm, type AlarmFailure } from './wakeAlarm';
+import { canCancelAlarm, cancelWakeAlarm, setWakeAlarm, type AlarmFailure } from './wakeAlarm';
 
-const FAILURE_TEXT: Record<AlarmFailure, { title: string; body: string }> = {
-  alarmPermissionDenied: {
-    title: '알람 권한이 꺼져 있어요',
-    body: '기기 설정에서 「지금 자면」의 알람을 허용해 주세요.',
-  },
-  notificationPermissionDenied: {
-    title: '알림이 꺼져 있어요',
-    body: '알림으로 깨워드리려면 기기 설정에서 알림을 켜 주세요.',
-  },
+export const PERMISSION_GUIDE = {
+  title: '알람 권한이 꺼져 있어 깨워드릴 수 없어요',
+  body: '기기 설정에서 「지금 자면」의 알람과 알림을 켜 주세요.',
 };
 
-/** 메인 화면 "오전 7:55 알람 맞추기" 버튼 */
-export function useWakeAlarm(result: CalcResult, now: Date) {
+const FAILURE_TEXT: Record<AlarmFailure, { title: string; body: string }> = {
+  alarmPermissionDenied: PERMISSION_GUIDE,
+  notificationPermissionDenied: PERMISSION_GUIDE,
+};
+
+export function showPermissionGuide(): void {
+  Alert.alert(PERMISSION_GUIDE.title, PERMISSION_GUIDE.body, [
+    { text: '닫기', style: 'cancel' },
+    { text: '설정에서 켜기', onPress: () => Linking.openSettings() },
+  ]);
+}
+
+/**
+ * 메인 주 버튼: none(깨워주세요) / set(알람 켜짐 · 시각) / stale(다시 맞추기)
+ * 맞추면 기록을 남기고 "오전 7:55에 깨워드릴게요" 토스트.
+ */
+export function useWakeAlarm(result: CalcResult, now: Date, prepTotalMin: number) {
   const method = useAppStore((s) => s.settings.alarmMethod);
   const use24h = useAppStore((s) => s.settings.use24h);
   const logs = useAppStore((s) => s.alarmLogs);
   const addAlarmLog = useAppStore((s) => s.addAlarmLog);
+  const cancelAlarmLog = useAppStore((s) => s.cancelAlarmLog);
   const toast = useToast();
   const [busy, setBusy] = useState(false);
 
   const wakeText = formatClock(result.wakeAt, { use24h });
-  const notice = useMemo(
-    () => alarmNotice({ logs, now, wakeAt: result.wakeAt, use24h, method }),
+  const state = useMemo(
+    () => getAlarmState({ logs, now, wakeAt: result.wakeAt, use24h, method }),
     [logs, now, result.wakeAt, use24h, method],
   );
 
-  const run = async () => {
+  const set = async () => {
     setBusy(true);
     try {
       const res = await setWakeAlarm({
         wakeAt: result.wakeAt,
-        body: `${formatClock(result.departAt, { use24h })} 출발이에요`,
+        body: `${formatClock(result.departAt, { use24h })}에 나가요. 준비에 ${formatDuration(prepTotalMin)} 걸려요`,
         method,
         previous: logs[0],
       });
@@ -49,7 +59,7 @@ export function useWakeAlarm(result: CalcResult, now: Date) {
         const { title, body } = FAILURE_TEXT[res.reason];
         Alert.alert(title, body, [
           { text: '닫기', style: 'cancel' },
-          { text: '설정 열기', onPress: () => Linking.openSettings() },
+          { text: '설정에서 켜기', onPress: () => Linking.openSettings() },
         ]);
         return;
       }
@@ -60,34 +70,37 @@ export function useWakeAlarm(result: CalcResult, now: Date) {
         createdAt: new Date().toISOString(),
         externalIds: res.externalIds,
       });
-      toast(res.fellBack ? `${wakeText} 알람을 알림으로 맞췄어요` : `${wakeText} 알람을 맞췄어요`);
+      toast(res.fellBack ? `${wakeText}에 알림으로 깨워드릴게요` : `${wakeText}에 깨워드릴게요`);
     } finally {
       setBusy(false);
     }
   };
 
-  const press = () => {
-    if (!notice.alreadySet) {
-      run();
-      return;
-    }
-    Alert.alert(
-      '이미 맞춘 알람이 있어요',
-      method === 'androidClock'
-        ? `${wakeText} 알람이 시계 앱에 이미 있어요. 또 맞추면 같은 알람이 하나 더 생겨요.`
-        : `${wakeText} 알람이 이미 있어요. 다시 맞출까요?`,
-      [
-        { text: '취소', style: 'cancel' },
-        { text: '다시 맞추기', onPress: run },
-      ],
-    );
+  const cancel = async () => {
+    if (state.kind === 'none') return;
+    const log = logs.find((l) => l.id === state.log.id);
+    if (!log || !(await cancelWakeAlarm(log))) return;
+    cancelAlarmLog(log.id);
+    toast('알람을 껐어요');
   };
 
+  const setText = state.kind === 'none' ? wakeText : formatClock(new Date(state.log.wakeAt), { use24h });
+  const label =
+    state.kind === 'set'
+      ? `알람 켜짐 · ${setText}`
+      : state.kind === 'stale'
+        ? `${wakeText}으로 다시 맞추기`
+        : `${wakeText}에 깨워주세요`;
+
   return {
-    label: notice.alreadySet ? `${wakeText} 알람 맞춰져 있어요` : `${wakeText} 알람 맞추기`,
-    alreadySet: notice.alreadySet,
-    lastLabel: notice.lastLabel,
+    kind: state.kind,
+    label,
+    lastLabel: state.lastLabel,
+    canCancel: state.kind === 'set' && canCancelAlarm(state.log.method),
     busy,
-    press,
+    set,
+    cancel,
+    /** 이미 맞춘 알람을 다시 누르면 안심 문구만 */
+    reassure: () => toast(`${setText}에 깨워드릴게요`),
   };
 }

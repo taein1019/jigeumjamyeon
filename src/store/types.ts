@@ -23,15 +23,18 @@ export interface Preset {
 
 export type AlarmMethod = 'androidClock' | 'iosAlarmKit' | 'localNotification';
 export type ThemeMode = 'dark' | 'light' | 'system';
-export type BedtimeReminderMin = 0 | 10 | 30 | null;
+/** 잠자리 알림 시간: 자야 할 시각 정각 / 10분 전 / 30분 전 */
+export type BedtimeReminderMin = 0 | 10 | 30;
 
 export interface Settings {
   activePresetId: string;
   fallAsleepMin: number;
-  /** 기본 목표 수면. 메인에서 −/+ 한 값은 lastInput에 따로 저장 */
+  /** 목표 수면 (메인·설정이 같은 값을 쓴다. lastInput.targetSleepMin과 함께 바뀜) */
   targetSleepMin: number;
   cycleMode: boolean;
   use24h: boolean;
+  /** 메인의 "자기 10분 전에 알려주기" 스위치 */
+  bedtimeReminderOn: boolean;
   bedtimeReminderMin: BedtimeReminderMin;
   themeMode: ThemeMode;
   alarmMethod: AlarmMethod;
@@ -45,6 +48,8 @@ export interface AlarmLog {
   createdAt: string;
   /** 앱이 나중에 지울 수 있는 알람의 ID (AlarmKit UUID, 알림 ID들). 시계 앱 알람은 없음 */
   externalIds?: string[];
+  /** 사용자가 "알람 끄기"로 취소한 시각 */
+  cancelledAt?: string;
 }
 
 export interface LastInput {
@@ -53,7 +58,7 @@ export interface LastInput {
 }
 
 export interface PersistedState {
-  schemaVersion: 1;
+  schemaVersion: 2;
   presets: Preset[];
   settings: Settings;
   lastInput: LastInput;

@@ -14,6 +14,14 @@ export function addAlarmLog(state: PersistedState, log: AlarmLog): PersistedStat
   return { ...state, alarmLogs };
 }
 
+/** "알람 끄기" — 기록은 남기고 끈 시각만 적는다. */
+export function cancelAlarmLog(state: PersistedState, id: string, at: Date): PersistedState {
+  return {
+    ...state,
+    alarmLogs: state.alarmLogs.map((l) => (l.id === id ? { ...l, cancelledAt: at.toISOString() } : l)),
+  };
+}
+
 export function activePreset(state: PersistedState): Preset {
   return state.presets.find((p) => p.id === state.settings.activePresetId) ?? state.presets[0];
 }

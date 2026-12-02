@@ -1,10 +1,9 @@
 import { router } from 'expo-router';
-import { ListChecks, Plus } from 'lucide-react-native';
+import { Plus } from 'lucide-react-native';
 import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText, Button } from '@/components';
-import { navigateAfterSheet } from '@/features/navigation/afterSheet';
 import { PresetRow } from '@/features/presets/PresetRow';
 import { hhmmToDate } from '@/lib/sleepCalc';
 import { formatClock, formatClockA11y, formatDuration } from '@/lib/timeFormat';
@@ -12,12 +11,10 @@ import { presetTotalMin } from '@/store/routineActions';
 import { useAppStore } from '@/store/useAppStore';
 import { useTheme } from '@/theme/ThemeProvider';
 
-/** 시트를 닫은 뒤 준비 루틴 편집 화면으로 */
-function goToRoutine() {
-  navigateAfterSheet('/routine');
-}
-
-/** 03 루틴 프리셋 시트 — 고르기 / 복제 / 삭제 / 새로 만들기 */
+/**
+ * 루틴 바꾸기 시트 — 준비 루틴 화면의 제목(루틴 이름 ⌄)에서 연다.
+ * 고르기 / 복제 / 삭제 / 새로 만들기. 고르거나 만들면 시트가 닫히고 아래 편집 화면에 바로 보인다.
+ */
 export default function PresetsSheet() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
@@ -75,14 +72,13 @@ export default function PresetsSheet() {
           gap: t.space.sm,
         }}
       >
-        <Button icon={ListChecks} label="지금 루틴 편집하기" onPress={goToRoutine} />
         <Button
           variant="secondary"
           icon={Plus}
           label="새 루틴 만들기"
           onPress={() => {
             store().createPreset();
-            goToRoutine();
+            router.back();
           }}
         />
       </View>

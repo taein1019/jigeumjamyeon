@@ -3,7 +3,8 @@ import { TARGET_SLEEP_MAX, TARGET_SLEEP_MIN, TARGET_SLEEP_STEP } from './default
 import type { AlarmMethod, BedtimeReminderMin, PersistedState, Settings, ThemeMode } from './types';
 
 export const FALL_ASLEEP_MAX = 60;
-export const BEDTIME_REMINDER_OPTIONS: BedtimeReminderMin[] = [null, 0, 10, 30];
+export const FALL_ASLEEP_STEP = 5;
+export const BEDTIME_REMINDER_OPTIONS: BedtimeReminderMin[] = [0, 10, 30];
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(v)));
 
@@ -15,7 +16,7 @@ export function setFallAsleep(state: PersistedState, minutes: number): Persisted
   return patch(state, { fallAsleepMin: clamp(minutes, 0, FALL_ASLEEP_MAX) });
 }
 
-/** 기본 목표 수면을 바꾸면 메인에서 쓰는 목표도 같이 바꾼다 (바로 결과에 반영). */
+/** 목표 수면 (6~9시간, 30분 단위). 메인 계산에 쓰는 값도 같이 바꾼다. */
 export function setDefaultTargetSleep(state: PersistedState, minutes: number): PersistedState {
   const snapped = Math.round(minutes / TARGET_SLEEP_STEP) * TARGET_SLEEP_STEP;
   const value = clamp(snapped, TARGET_SLEEP_MIN, TARGET_SLEEP_MAX);
@@ -30,9 +31,18 @@ export const setUse24h = (state: PersistedState, on: boolean) => patch(state, { 
 export const setThemeMode = (state: PersistedState, mode: ThemeMode) => patch(state, { themeMode: mode });
 export const setAlarmMethod = (state: PersistedState, method: AlarmMethod) => patch(state, { alarmMethod: method });
 
+/** 잠자리 알림 시간 (정각 / 10분 전 / 30분 전) */
 export function setBedtimeReminder(state: PersistedState, minutes: BedtimeReminderMin): PersistedState {
   if (!BEDTIME_REMINDER_OPTIONS.includes(minutes)) return state;
   return patch(state, { bedtimeReminderMin: minutes });
+}
+
+/** 메인의 취침 알림 스위치 */
+export const setBedtimeReminderOn = (state: PersistedState, on: boolean) => patch(state, { bedtimeReminderOn: on });
+
+/** 실제로 쓰는 알림 시점 — 꺼져 있으면 null */
+export function activeReminderMin(settings: Settings): BedtimeReminderMin | null {
+  return settings.bedtimeReminderOn ? settings.bedtimeReminderMin : null;
 }
 
 export const completeOnboarding = (state: PersistedState) => patch(state, { onboardingDone: true });

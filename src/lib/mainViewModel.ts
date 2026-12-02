@@ -1,122 +1,116 @@
 /**
  * 계산 결과(CalcResult) → 메인 화면 문구. 순수 함수.
- * 화면 컴포넌트는 이 결과를 그대로 그리기만 한다.
+ * 큰 숫자 색·상태 알약·"자려면" 줄 색은 모두 getSleepTone 결과 하나(tone)로 정한다.
  */
+import { addMinutes, differenceInMinutes, isSameMinute } from 'date-fns';
+
 import type { CalcResult } from './sleepCalc';
-import { sleepTone, type SleepTone } from './sleepTone';
-import {
-  departDayLabel,
-  formatClock,
-  formatClockA11y,
-  formatDuration,
-  formatDurationShort,
-} from './timeFormat';
+import { getSleepTone, type SleepTone } from './sleepTone';
+import { formatClock, formatClockA11y, formatDuration } from './timeFormat';
 
 export interface MainViewOptions {
+  now: Date;
   targetSleepMin: number;
+  fallAsleepMin: number;
   use24h: boolean;
+  cycleMode: boolean;
 }
 
-interface DepartVM {
-  question: string;
-  time: string;
-  sub: string;
-  a11y: string;
-}
-
-export interface CycleChipVM {
-  key: string;
+export interface RowVM {
   label: string;
+  value: string;
   a11y: string;
-  /** 칩을 누르면 목표 수면을 이 값으로 맞춘다 */
-  sleepMin: number;
 }
 
-export interface ResultVM {
-  kind: 'result';
-  depart: DepartVM;
-  sleepNow: { value: string; tone: SleepTone; caption: string; a11y: string };
-  wake: { value: string; caption: string; a11y: string };
-  bed: {
-    label: string;
-    value: string;
-    suffix: string;
-    caption: string;
-    captionTone: 'muted' | 'warn';
-    a11y: string;
-  };
-  cycles?: CycleChipVM[];
+export interface MainViewModel {
+  tone: SleepTone;
+  /** "내일 오전 9:00에 나가요" */
+  depart: { text: string; a11y: string };
+  hero: { label: string; value: string; pill: string; a11y: string };
+  /** 늦음 상태에서는 숨김 */
+  wake: RowVM | null;
+  /** 늦음 상태에서는 숨김. 지난 경우 "30분 지났어요"(warn/danger 색) */
+  bed: (RowVM & { tone: 'warn' | 'danger' | null }) | null;
+  prep: RowVM;
+  /** 수면 주기 추천을 켰을 때만 */
+  cycleHint?: string;
+  /** 버튼 문구용 "오전 7:55" */
+  wakeText: string;
 }
 
-export interface LateVM {
-  kind: 'late';
-  depart: DepartVM;
-  message: string;
+const CYCLE_MIN = 90;
+const MIN_CYCLES = 3;
+
+/** 지금 잠들면 끝나는 90분 주기 중, 기상 시각 이전의 가장 늦은 시각 (3주기 미만이거나 딱 맞으면 null) */
+export function cycleWakeHint(now: Date, wakeAt: Date, fallAsleepMin: number): Date | null {
+  const sleepStart = addMinutes(now, fallAsleepMin);
+  const cycles = Math.floor(differenceInMinutes(wakeAt, sleepStart) / CYCLE_MIN);
+  if (cycles < MIN_CYCLES) return null;
+  const end = addMinutes(sleepStart, cycles * CYCLE_MIN);
+  return isSameMinute(end, wakeAt) ? null : end;
 }
 
-export type MainViewModel = ResultVM | LateVM;
+const PILL: Record<Exclude<SleepTone, 'warn'>, string> = {
+  good: '충분히 잘 수 있어요',
+  danger: '잠이 많이 부족해요. 바로 누워요',
+  late: '준비 시간이 출발까지 남은 시간보다 길어요',
+};
 
-export function buildMainViewModel(r: CalcResult, { targetSleepMin, use24h }: MainViewOptions): MainViewModel {
-  const clock = (d: Date) => formatClock(d, { use24h });
+export function buildMainViewModel(r: CalcResult, o: MainViewOptions): MainViewModel {
+  const clock = (d: Date) => formatClock(d, { use24h: o.use24h });
+  const late = r.status === 'wakePassed';
+  const tone = getSleepTone(r.sleepNowMin, o.targetSleepMin, late);
   const dayWord = r.departDay === 'today' ? '오늘' : '내일';
 
-  const depart: DepartVM = {
-    question: `${dayWord} 몇 시에 나가요?`,
-    time: clock(r.departAt),
-    sub: departDayLabel(r.departDay),
+  const depart = {
+    text: `${dayWord} ${clock(r.departAt)}에 나가요`,
     a11y: `나가는 시간, ${dayWord} ${formatClockA11y(r.departAt)}`,
   };
+  const prepValue = formatDuration(r.prepTotalMin);
+  const prep = { label: '준비 시간', value: prepValue, a11y: `준비 시간, ${prepValue}` };
 
-  if (r.status === 'wakePassed') {
-    return { kind: 'late', depart, message: `지금 준비 시작해도 ${formatDuration(r.lateMin)} 늦어요` };
-  }
-
-  const sleepValue = formatDuration(r.sleepNowMin);
-  let sleepCaption: string;
-  if (r.status === 'tooShort') sleepCaption = '3시간도 못 자요 · 지금 바로 누워요';
-  else if (r.status === 'bedPassed')
-    sleepCaption = `목표보다 ${formatDuration(targetSleepMin - r.sleepNowMin)} 적어요 · 지금 바로 누워요`;
-  else sleepCaption = '잘 수 있어요';
-
-  const prepCaption = `준비 ${formatDuration(r.prepTotalMin)}`;
-  const bedLabel = `${formatDuration(targetSleepMin)} 자려면`;
-  const bedSuffix = '까지 누워야 해요';
-  let bedCaption: string;
-  if (r.untilBedMin > 0) bedCaption = `${formatDuration(r.untilBedMin)} 남았어요`;
-  else if (r.untilBedMin === 0) bedCaption = '지금 누우면 딱 맞아요';
-  else bedCaption = `${formatDuration(-r.untilBedMin)} 지났어요`;
-
-  const vm: ResultVM = {
-    kind: 'result',
-    depart,
-    sleepNow: {
-      value: sleepValue,
-      tone: sleepTone(r.sleepNowMin),
-      caption: sleepCaption,
-      a11y: `지금 자면 ${sleepValue} ${r.status === 'ok' ? '잘 수 있어요' : `잘 수 있어요. ${sleepCaption}`}`,
-    },
-    wake: {
-      value: clock(r.wakeAt),
-      caption: prepCaption,
-      a11y: `일어날 시간 ${formatClockA11y(r.wakeAt)}, ${prepCaption}`,
-    },
-    bed: {
-      label: bedLabel,
-      value: clock(r.bedAt),
-      suffix: bedSuffix,
-      caption: bedCaption,
-      captionTone: r.untilBedMin < 0 ? 'warn' : 'muted',
-      a11y: `${bedLabel} ${formatClockA11y(r.bedAt)}${bedSuffix}. ${bedCaption}`,
-    },
+  const pill =
+    tone === 'warn'
+      ? `목표보다 ${formatDuration(o.targetSleepMin - r.sleepNowMin)} 짧아요. 지금 누우면 좋아요`
+      : PILL[tone];
+  const heroValue = late ? `${formatDuration(r.lateMin)} 늦어요` : formatDuration(r.sleepNowMin);
+  const hero = {
+    label: '지금 자면',
+    value: heroValue,
+    pill,
+    a11y: late ? `${heroValue}. ${pill}` : `지금 자면 ${heroValue} 잘 수 있어요. ${pill}`,
   };
 
-  if (r.cycleOptions) {
-    vm.cycles = r.cycleOptions.map((o) => ({
-      key: String(o.cycles),
-      label: `${clock(o.bedAt)} · ${o.cycles}주기 ${formatDurationShort(o.sleepMin)}`,
-      a11y: `${formatClockA11y(o.bedAt)}에 누우면 ${o.cycles}주기, ${formatDuration(o.sleepMin)}`,
-      sleepMin: o.sleepMin,
-    }));
+  if (late) {
+    return { tone, depart, hero, wake: null, bed: null, prep, wakeText: clock(r.wakeAt) };
+  }
+
+  const wake = {
+    label: '일어날 시간',
+    value: clock(r.wakeAt),
+    a11y: `일어날 시간, ${formatClockA11y(r.wakeAt)}`,
+  };
+
+  const bedLabel = `${formatDuration(o.targetSleepMin)} 자려면`;
+  const bed =
+    r.untilBedMin >= 0
+      ? {
+          label: bedLabel,
+          value: `${clock(r.bedAt)}까지 누워요`,
+          tone: null,
+          a11y: `${bedLabel}, ${formatClockA11y(r.bedAt)}까지 누워요`,
+        }
+      : {
+          label: bedLabel,
+          value: `${formatDuration(-r.untilBedMin)} 지났어요`,
+          tone: tone === 'danger' ? ('danger' as const) : ('warn' as const),
+          a11y: `${bedLabel}, ${formatDuration(-r.untilBedMin)} 지났어요`,
+        };
+
+  const vm: MainViewModel = { tone, depart, hero, wake, bed, prep, wakeText: clock(r.wakeAt) };
+  if (o.cycleMode) {
+    const hint = cycleWakeHint(o.now, r.wakeAt, o.fallAsleepMin);
+    if (hint) vm.cycleHint = `수면 주기에 맞추면 ${clock(hint)}에 일어나는 게 개운해요`;
   }
   return vm;
 }

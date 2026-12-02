@@ -3,15 +3,14 @@ import {
   formatClock,
   formatClockA11y,
   formatDuration,
-  formatDurationShort,
 } from '../timeFormat';
 
 const t = (h: number, m: number) => new Date(2026, 11, 2, h, m);
 
 describe('formatClock — 12시간제(기본)', () => {
   it.each([
-    [0, 10, '새벽 12:10'],
-    [0, 0, '새벽 12:00'],
+    [0, 10, '밤 12:10'],
+    [0, 0, '밤 12:00'],
     [1, 40, '새벽 1:40'],
     [4, 59, '새벽 4:59'],
     [5, 0, '오전 5:00'],
@@ -39,7 +38,7 @@ describe('formatClockA11y — 스크린리더용', () => {
   it.each([
     [7, 55, '오전 7시 55분'],
     [9, 0, '오전 9시'],
-    [0, 10, '새벽 12시 10분'],
+    [0, 10, '밤 12시 10분'],
     [13, 5, '오후 1시 5분'],
   ])('%i:%i → %s', (h, m, expected) => {
     expect(formatClockA11y(t(h, m))).toBe(expected);
@@ -60,16 +59,6 @@ describe('formatDuration', () => {
     [-10, '0분'],
   ])('%i분 → %s', (min, expected) => {
     expect(formatDuration(min)).toBe(expected);
-  });
-});
-
-describe('formatDurationShort — 칩용', () => {
-  it.each([
-    [450, '7h30m'],
-    [540, '9h'],
-    [45, '45m'],
-  ])('%i분 → %s', (min, expected) => {
-    expect(formatDurationShort(min)).toBe(expected);
   });
 });
 

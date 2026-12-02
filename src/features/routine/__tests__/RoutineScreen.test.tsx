@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
 import RoutineScreen from '@/app/routine';
@@ -11,53 +12,66 @@ const items = () => useAppStore.getState().presets[0].items;
 
 beforeEach(() => {
   useAppStore.setState(initial, true);
+  jest.clearAllMocks();
 });
 
-it('기본 루틴 합계와 항목을 보여준다', async () => {
+it('제목은 루틴 이름, 누르면 루틴 바꾸기 시트', async () => {
   await render(<RoutineScreen />);
-  expect(screen.getByLabelText('준비 총 1시간 5분')).toBeTruthy();
-  expect(screen.getByLabelText('항목 이름, 씻기')).toBeTruthy();
-  expect(screen.getByLabelText('기본 출발 시간, 오전 9시')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: '준비 루틴, 평일 출근' }));
+  expect(router.push).toHaveBeenCalledWith('/presets');
 });
 
-it('항목을 켜면 합계가 바뀐다', async () => {
+it('요약 카드: "준비에 1시간 5분 걸려요"', async () => {
   await render(<RoutineScreen />);
-  await fireEvent(screen.getByLabelText('화장/머리 포함'), 'valueChange', true);
-  expect(screen.getByLabelText('준비 총 1시간 20분')).toBeTruthy();
+  expect(screen.getByText('준비에 1시간 5분 걸려요')).toBeTruthy();
 });
 
-it('항목 시간 스테퍼는 5분 단위', async () => {
+it('항목 줄: 시간 −/+ 5분, 켜고 끄면 합계가 바뀐다', async () => {
   await render(<RoutineScreen />);
   await fireEvent(screen.getByLabelText('씻기 시간'), 'accessibilityAction', {
     nativeEvent: { actionName: 'increment' },
   });
   expect(items()[0].minutes).toBe(35);
+  await fireEvent(screen.getByLabelText('화장/머리 포함'), 'valueChange', true);
+  expect(screen.getByText('준비에 1시간 25분 걸려요')).toBeTruthy();
 });
 
-it('여유 시간을 두면 합계에 포함된다', async () => {
+it('삭제 버튼은 편집 모드에서만 보이고, 확인 후 지운다', async () => {
+  const alert = jest.spyOn(Alert, 'alert');
   await render(<RoutineScreen />);
-  await fireEvent(screen.getByTestId('buffer'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
-  expect(screen.getByLabelText('준비 총 1시간 10분, 여유 5분 포함')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: '밥 먹기 삭제' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: '편집' }));
+  await fireEvent.press(screen.getByRole('button', { name: '밥 먹기 삭제' }));
+  alert.mock.calls[0][2]!.find((b) => b.style === 'destructive')!.onPress!();
+  expect(items().map((i) => i.name)).not.toContain('밥 먹기');
+  alert.mockRestore();
 });
 
-it('이름은 입력을 마쳤을 때 저장된다', async () => {
+it('편집 모드에서 항목 이름·루틴 이름을 고친다 (입력을 마쳤을 때 저장)', async () => {
   await render(<RoutineScreen />);
+  await fireEvent.press(screen.getByRole('button', { name: '편집' }));
   const field = screen.getByLabelText('항목 이름, 씻기');
   await fireEvent(field, 'focus');
   await fireEvent.changeText(field, '샤워 ');
-  expect(items()[0].name).toBe('씻기'); // 입력 중엔 그대로
+  expect(items()[0].name).toBe('씻기');
   await fireEvent(field, 'blur');
   expect(items()[0].name).toBe('샤워');
+
+  const name = screen.getByTestId('preset-name');
+  await fireEvent(name, 'focus');
+  await fireEvent.changeText(name, '시험날');
+  await fireEvent(name, 'blur');
+  expect(useAppStore.getState().presets[0].name).toBe('시험날');
 });
 
-it('항목 추가', async () => {
+it('준비 항목 추가 → 편집 모드로 새 항목', async () => {
   await render(<RoutineScreen />);
-  await fireEvent.press(screen.getByRole('button', { name: '항목 추가' }));
+  await fireEvent.press(screen.getByRole('button', { name: '준비 항목 추가' }));
   expect(items()).toHaveLength(6);
-  expect(items()[5]).toMatchObject({ name: '새 항목', minutes: 10, enabled: true });
+  expect(screen.getByRole('button', { name: '완료' })).toBeTruthy();
 });
 
-it('스크린리더로 순서 바꾸기 (아래로 옮기기)', async () => {
+it('스크린리더로 순서 바꾸기', async () => {
   await render(<RoutineScreen />);
   await fireEvent(screen.getByLabelText('씻기 순서'), 'accessibilityAction', {
     nativeEvent: { actionName: 'increment' },
@@ -65,22 +79,12 @@ it('스크린리더로 순서 바꾸기 (아래로 옮기기)', async () => {
   expect(items().map((i) => i.name).slice(0, 2)).toEqual(['밥 먹기', '씻기']);
 });
 
-it('삭제는 확인 후에만', async () => {
-  const alert = jest.spyOn(Alert, 'alert');
+it('여유 시간·평소 나가는 시간', async () => {
   await render(<RoutineScreen />);
-  await fireEvent.press(screen.getByRole('button', { name: '밥 먹기 삭제' }));
-  expect(items()).toHaveLength(5);
-  const buttons = alert.mock.calls[0][2]!;
-  buttons.find((b) => b.style === 'destructive')!.onPress!();
-  expect(items().map((i) => i.name)).not.toContain('밥 먹기');
-  alert.mockRestore();
-});
-
-it('루틴 이름 바꾸기', async () => {
-  await render(<RoutineScreen />);
-  const field = screen.getByTestId('preset-name');
-  await fireEvent(field, 'focus');
-  await fireEvent.changeText(field, '시험날');
-  await fireEvent(field, 'blur');
-  expect(useAppStore.getState().presets[0].name).toBe('시험날');
+  await fireEvent(screen.getByTestId('buffer'), 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+  expect(screen.getByText('여유 5분 포함')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: '평소 나가는 시간, 오전 9시' }));
+  expect(router.push).toHaveBeenCalledWith(
+    expect.objectContaining({ pathname: '/depart-time', params: expect.objectContaining({ presetId: expect.any(String) }) }),
+  );
 });

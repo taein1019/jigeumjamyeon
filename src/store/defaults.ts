@@ -5,8 +5,9 @@ import type { AlarmMethod, PersistedState, PrepItem, Preset } from './types';
 export const DEFAULT_DEPART_TIME = '09:00';
 export const DEFAULT_FALL_ASLEEP_MIN = 15;
 export const DEFAULT_TARGET_SLEEP_MIN = 450;
-export const TARGET_SLEEP_MIN = 240;
-export const TARGET_SLEEP_MAX = 600;
+/** 목표 수면 조절 범위 6~9시간, 30분 단위 */
+export const TARGET_SLEEP_MIN = 360;
+export const TARGET_SLEEP_MAX = 540;
 export const TARGET_SLEEP_STEP = 30;
 export const ALARM_LOG_LIMIT = 14;
 
@@ -40,7 +41,7 @@ export function createDefaultPreset(now: Date, name = '평일 출근'): Preset {
 export function createDefaultState(now: Date, platform: string): PersistedState {
   const preset = createDefaultPreset(now);
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     presets: [preset],
     settings: {
       activePresetId: preset.id,
@@ -48,7 +49,8 @@ export function createDefaultState(now: Date, platform: string): PersistedState 
       targetSleepMin: DEFAULT_TARGET_SLEEP_MIN,
       cycleMode: false,
       use24h: false,
-      bedtimeReminderMin: null,
+      bedtimeReminderOn: false,
+      bedtimeReminderMin: 10,
       themeMode: 'dark',
       alarmMethod: defaultAlarmMethod(platform),
       onboardingDone: false,

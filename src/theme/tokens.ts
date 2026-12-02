@@ -11,10 +11,15 @@ export interface ColorTokens {
   text: string;
   muted: string;
   accent: string;
+  /** 주 버튼(accent 배경) 위 글자 */
   onAccent: string;
   good: string;
   warn: string;
   danger: string;
+  /** 상태 알약·안내 카드 배경 */
+  goodSoft: string;
+  warnSoft: string;
+  dangerSoft: string;
 }
 
 export const darkColor: ColorTokens = {
@@ -29,6 +34,9 @@ export const darkColor: ColorTokens = {
   good: '#7FD1AE',
   warn: '#F2A65A',
   danger: '#EF6F6C',
+  goodSoft: 'rgba(127,209,174,0.14)',
+  warnSoft: 'rgba(242,166,90,0.14)',
+  dangerSoft: 'rgba(239,111,108,0.16)',
 };
 
 export const lightColor: ColorTokens = {
@@ -43,6 +51,9 @@ export const lightColor: ColorTokens = {
   good: '#1C6E4F',
   warn: '#97520A',
   danger: '#B3322F',
+  goodSoft: 'rgba(28,110,79,0.10)',
+  warnSoft: 'rgba(151,82,10,0.10)',
+  dangerSoft: 'rgba(179,50,47,0.10)',
 };
 
 export type ThemeName = 'dark' | 'light';
@@ -72,15 +83,20 @@ export const radius = {
 export const size = {
   buttonHeight: 56,
   minTouch: 44,
+  /** 목록 한 줄 높이 (SE에서 넘치면 48까지 줄인다) */
+  rowHeight: 52,
+  rowHeightCompact: 48,
+  /** 큰 화면에서 콘텐츠가 늘어지지 않게 */
+  contentMaxWidth: 480,
   icon: 24,
   iconSmall: 20,
   iconStroke: 1.8,
   /** 스테퍼 가운데 값 영역 ("1시간 30분"이 줄바꿈 없이 들어가는 폭) */
   stepperValue: 88,
-  /** 짧은 값("15분", "7h30m")용 좁은 값 영역 */
-  stepperValueCompact: 60,
+  /** 짧은 값("15분")용 좁은 값 영역 */
+  stepperValueCompact: 44,
   /** 시스템 스위치(31pt)를 감싸 터치 영역을 44 이상으로 */
-  toggleTouchWidth: 60,
+  toggleTouchWidth: 56,
   /** 온보딩 진행 점 */
   dot: 8,
   /** 온보딩 대표 아이콘 */
@@ -97,9 +113,9 @@ export const opacity = {
   disabled: 0.4,
 } as const;
 
-/** 동작 줄이기 설정이 켜지면 애니메이션은 모두 생략한다. */
+/** 동작 줄이기 설정이 켜지면 슬라이드·롤링은 생략한다. */
 export const motion = {
   rollMs: 220,
   rollOffset: 10,
-  toastMs: 2600,
+  toastMs: 2500,
 } as const;

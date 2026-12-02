@@ -6,6 +6,12 @@ import { hhmmToDate, toHHmm } from '@/lib/sleepCalc';
 
 export const MINUTE_STEP = 5;
 
+/** 고른 시각이 지금보다 이르면(같은 분 포함) 내일로 계산된다 → 시트에 "오늘이 아니라 내일" 안내 */
+export function isTomorrow(departTime: string, now: Date): boolean {
+  const [h, m] = departTime.split(':').map(Number);
+  return h * 60 + m <= now.getHours() * 60 + now.getMinutes();
+}
+
 interface OpenOptions {
   departTime: string;
   use24h: boolean;

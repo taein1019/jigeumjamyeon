@@ -27,7 +27,7 @@ export interface CalcInput {
   bufferMin: number;
   /** 잠드는 데 걸리는 시간 (기본 15) */
   fallAsleepMin: number;
-  /** 목표 수면 시간 (기본 450 = 7h30m) */
+  /** 목표 수면 시간 (기본 450 = 7시간 30분) */
   targetSleepMin: number;
   /** 90분 주기 추천 */
   cycleMode: boolean;

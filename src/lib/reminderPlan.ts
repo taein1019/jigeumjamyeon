@@ -4,7 +4,7 @@
 import { addMinutes, differenceInMinutes, subMinutes } from 'date-fns';
 
 import type { CalcResult } from './sleepCalc';
-import { formatClock, formatDuration } from './timeFormat';
+import { formatDuration } from './timeFormat';
 
 export interface ReminderPlan {
   fireAt: Date;
@@ -20,10 +20,11 @@ interface PlanInput {
   fallAsleepMin: number;
   /** null = 끔. 0 = 자야 할 시각 정각 */
   reminderMin: number | null;
-  use24h: boolean;
+  /** 문구에 시각이 들어가지 않아 지금은 쓰지 않지만, 호출부 호환을 위해 받는다 */
+  use24h?: boolean;
 }
 
-export function planBedtimeReminder({ now, result, fallAsleepMin, reminderMin, use24h }: PlanInput): ReminderPlan | null {
+export function planBedtimeReminder({ now, result, fallAsleepMin, reminderMin }: PlanInput): ReminderPlan | null {
   if (reminderMin === null || result.status === 'wakePassed') return null;
 
   const fireAt = subMinutes(result.bedAt, reminderMin);
@@ -31,8 +32,8 @@ export function planBedtimeReminder({ now, result, fallAsleepMin, reminderMin, u
 
   // 알림이 울리는 그 순간에 누우면 잘 수 있는 시간
   const sleepMin = differenceInMinutes(result.wakeAt, addMinutes(fireAt, fallAsleepMin));
-  const title = reminderMin === 0 ? '잘 시간이에요' : `${reminderMin}분 뒤 잘 시간이에요`;
-  const body = `지금 자면 ${formatDuration(sleepMin)} 잘 수 있어요 · ${formatClock(result.wakeAt, { use24h })} 기상`;
+  const title = reminderMin === 0 ? '지금 누울 시간이에요' : `${reminderMin}분 뒤에 누우면 딱 좋아요`;
+  const body = `지금 자면 ${formatDuration(sleepMin)} 잘 수 있어요`;
 
   return { fireAt, title, body, key: `${fireAt.getTime()}|${title}|${body}` };
 }

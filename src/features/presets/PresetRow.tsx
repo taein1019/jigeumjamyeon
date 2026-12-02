@@ -1,7 +1,7 @@
-import { Check, Copy, Trash2 } from 'lucide-react-native';
+import { Check } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 
-import { AppText, Icon, IconButton } from '@/components';
+import { AppText, Button, Icon } from '@/components';
 import { useTheme } from '@/theme/ThemeProvider';
 
 interface Props {
@@ -59,7 +59,7 @@ export function PresetRow({
       >
         <View style={{ width: t.size.icon }}>{active ? <Icon icon={Check} tone="accent" /> : null}</View>
         <View style={{ flex: 1 }}>
-          <AppText variant="bodyStrong" tone={active ? 'accent' : 'text'} numberOfLines={1}>
+          <AppText variant="body" tone={active ? 'accent' : 'text'} numberOfLines={1}>
             {name}
           </AppText>
           <AppText variant="caption" tone="muted" numberOfLines={1}>
@@ -67,8 +67,10 @@ export function PresetRow({
           </AppText>
         </View>
       </Pressable>
-      <IconButton icon={Copy} label={`${name} 복제`} onPress={onDuplicate} />
-      {canDelete ? <IconButton icon={Trash2} label={`${name} 삭제`} onPress={onDelete} /> : null}
+      <Button variant="text" label="복제" accessibilityLabel={`${name} 복제`} onPress={onDuplicate} />
+      {canDelete ? (
+        <Button variant="text" destructive label="삭제" accessibilityLabel={`${name} 삭제`} onPress={onDelete} />
+      ) : null}
     </View>
   );
 }

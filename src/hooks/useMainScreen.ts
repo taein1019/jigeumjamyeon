@@ -9,8 +9,15 @@ export function useMainScreen() {
   const { now, result, preset, settings, lastInput } = useSleepResult();
 
   const vm = useMemo(
-    () => buildMainViewModel(result, { targetSleepMin: lastInput.targetSleepMin, use24h: settings.use24h }),
-    [result, lastInput.targetSleepMin, settings.use24h],
+    () =>
+      buildMainViewModel(result, {
+        now,
+        targetSleepMin: lastInput.targetSleepMin,
+        fallAsleepMin: settings.fallAsleepMin,
+        use24h: settings.use24h,
+        cycleMode: settings.cycleMode,
+      }),
+    [result, now, lastInput.targetSleepMin, settings.fallAsleepMin, settings.use24h, settings.cycleMode],
   );
 
   return { vm, now, result, preset, settings, lastInput };

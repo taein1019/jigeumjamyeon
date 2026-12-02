@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 import { requestNotificationPermission } from '@/features/notifications/permission';
 
-import { setWakeAlarm } from '../wakeAlarm';
+import { cancelWakeAlarm, setWakeAlarm } from '../wakeAlarm';
 
 /** 테스트마다 바꿔 끼우는 네이티브 모듈 (null = Expo Go처럼 모듈이 없음) */
 let mockNative: Record<string, jest.Mock> | null = null;
@@ -44,7 +44,7 @@ describe('iOS 시스템 알람 (AlarmKit)', () => {
   it('권한이 있으면 그 시각으로 예약하고 ID를 남긴다', async () => {
     mockNative = iosNative();
     const res = await setWakeAlarm({ ...input, method: 'iosAlarmKit' });
-    expect(mockNative.schedule).toHaveBeenCalledWith(WAKE.getTime(), '나갈 준비!');
+    expect(mockNative.schedule).toHaveBeenCalledWith(WAKE.getTime(), '일어날 시간이에요');
     expect(res).toEqual({ ok: true, method: 'iosAlarmKit', fellBack: false, externalIds: ['UUID-1'] });
     expect(scheduleNotificationAsync).not.toHaveBeenCalled();
   });
@@ -97,7 +97,7 @@ describe('Android 시계 앱', () => {
   it('시계 앱에 시·분과 문구로 알람을 만든다', async () => {
     mockNative = { isAvailable: jest.fn(() => true), setClockAlarm: jest.fn().mockResolvedValue(undefined) };
     const res = await setWakeAlarm({ ...input, method: 'androidClock' });
-    expect(mockNative.setClockAlarm).toHaveBeenCalledWith(7, 55, '나갈 준비!');
+    expect(mockNative.setClockAlarm).toHaveBeenCalledWith(7, 55, '일어날 시간이에요');
     expect(res).toEqual({ ok: true, method: 'androidClock', fellBack: false });
   });
 
@@ -115,7 +115,7 @@ describe('알림 방식', () => {
     expect(res).toMatchObject({ ok: true, method: 'localNotification', fellBack: false });
     expect(mockNative.schedule).not.toHaveBeenCalled();
     expect((scheduleNotificationAsync as jest.Mock).mock.calls[0][0].content).toEqual({
-      title: '나갈 준비!',
+      title: '일어날 시간이에요',
       body: '오전 9:00 출발이에요',
       sound: true,
     });
@@ -135,5 +135,28 @@ describe('알림 방식', () => {
       ok: false,
       reason: 'notificationPermissionDenied',
     });
+  });
+});
+
+describe('알람 끄기', () => {
+  it('시스템 알람은 그 ID로 지운다', async () => {
+    mockNative = iosNative();
+    const ok = await cancelWakeAlarm({
+      id: 'l', wakeAt: '', createdAt: '', method: 'iosAlarmKit', externalIds: ['U1'],
+    });
+    expect(ok).toBe(true);
+    expect(mockNative.cancel).toHaveBeenCalledWith('U1');
+  });
+
+  it('알림 방식은 예약된 알림을 지운다', async () => {
+    mockNative = null;
+    await cancelWakeAlarm({ id: 'l', wakeAt: '', createdAt: '', method: 'localNotification' });
+    expect(cancelScheduledNotificationAsync).toHaveBeenCalledWith('wake-alarm-0');
+  });
+
+  it('안드로이드 시계 앱 알람은 앱이 지울 수 없다', async () => {
+    await expect(
+      cancelWakeAlarm({ id: 'l', wakeAt: '', createdAt: '', method: 'androidClock' }),
+    ).resolves.toBe(false);
   });
 });

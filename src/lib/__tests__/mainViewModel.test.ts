@@ -1,132 +1,128 @@
-import { buildMainViewModel } from '../mainViewModel';
-import { computeSleep, resolveDepartAt, type PrepItemInput } from '../sleepCalc';
+import { buildMainViewModel, cycleWakeHint } from '../mainViewModel';
+import { computeSleep, resolveDepartAt } from '../sleepCalc';
 
 const at = (y: number, mo: number, d: number, h: number, mi: number) => new Date(y, mo - 1, d, h, mi);
-const ITEMS: PrepItemInput[] = [{ id: 'a', name: '준비', minutes: 65, enabled: true }];
 
-function vm(now: Date, depart = '09:00', opts: { target?: number; use24h?: boolean; cycleMode?: boolean } = {}) {
+/** 출발 09:00, 준비 65분, 잠들기 15분 → 기상 07:55 */
+function vm(now: Date, opts: { target?: number; use24h?: boolean; cycleMode?: boolean; depart?: string } = {}) {
+  const target = opts.target ?? 450;
   const result = computeSleep({
     now,
-    departAt: resolveDepartAt(now, depart).departAt,
-    prepItems: ITEMS,
+    departAt: resolveDepartAt(now, opts.depart ?? '09:00').departAt,
+    prepItems: [{ id: 'a', name: '준비', minutes: 65, enabled: true }],
     bufferMin: 0,
     fallAsleepMin: 15,
-    targetSleepMin: opts.target ?? 450,
+    targetSleepMin: target,
+    cycleMode: false,
+  });
+  return buildMainViewModel(result, {
+    now,
+    targetSleepMin: target,
+    fallAsleepMin: 15,
+    use24h: opts.use24h ?? false,
     cycleMode: opts.cycleMode ?? false,
   });
-  return buildMainViewModel(result, { targetSleepMin: opts.target ?? 450, use24h: opts.use24h ?? false });
 }
 
-describe('buildMainViewModel — 기본 (22:00, 출발 09:00)', () => {
+describe('good (22:00, 목표 7시간 30분)', () => {
   const v = vm(at(2026, 12, 1, 22, 0));
 
-  it('출발 카드', () => {
-    expect(v.depart.question).toBe('내일 몇 시에 나가요?');
-    expect(v.depart.time).toBe('오전 9:00');
-    expect(v.depart.sub).toBe('내일 출발');
+  it('출발 줄은 오늘/내일을 문장 안에', () => {
+    expect(v.depart.text).toBe('내일 오전 9:00에 나가요');
     expect(v.depart.a11y).toBe('나가는 시간, 내일 오전 9시');
   });
 
-  it('지금 자면', () => {
-    expect(v.kind).toBe('result');
-    if (v.kind !== 'result') return;
-    expect(v.sleepNow.value).toBe('9시간 40분');
-    expect(v.sleepNow.tone).toBe('good');
-    expect(v.sleepNow.caption).toBe('잘 수 있어요');
-    expect(v.sleepNow.a11y).toBe('지금 자면 9시간 40분 잘 수 있어요');
+  it('히어로: 숫자·알약·읽기 문장이 같은 신호', () => {
+    expect(v.tone).toBe('good');
+    expect(v.hero.value).toBe('9시간 40분');
+    expect(v.hero.pill).toBe('충분히 잘 수 있어요');
+    expect(v.hero.a11y).toBe('지금 자면 9시간 40분 잘 수 있어요. 충분히 잘 수 있어요');
   });
 
-  it('일어날 시간', () => {
-    if (v.kind !== 'result') throw new Error();
-    expect(v.wake.value).toBe('오전 7:55');
-    expect(v.wake.caption).toBe('준비 1시간 5분');
-    expect(v.wake.a11y).toBe('일어날 시간 오전 7시 55분, 준비 1시간 5분');
+  it('목록 3줄', () => {
+    expect(v.wake).toEqual({ label: '일어날 시간', value: '오전 7:55', a11y: '일어날 시간, 오전 7시 55분' });
+    expect(v.bed).toEqual({
+      label: '7시간 30분 자려면',
+      value: '밤 12:10까지 누워요',
+      tone: null,
+      a11y: '7시간 30분 자려면, 밤 12시 10분까지 누워요',
+    });
+    expect(v.prep).toEqual({ label: '준비 시간', value: '1시간 5분', a11y: '준비 시간, 1시간 5분' });
   });
 
-  it('목표 수면', () => {
-    if (v.kind !== 'result') throw new Error();
-    expect(v.bed.label).toBe('7시간 30분 자려면');
-    expect(v.bed.value).toBe('새벽 12:10');
-    expect(v.bed.suffix).toBe('까지 누워야 해요');
-    expect(v.bed.caption).toBe('2시간 10분 남았어요');
-    expect(v.bed.captionTone).toBe('muted');
-    expect(v.bed.a11y).toBe('7시간 30분 자려면 새벽 12시 10분까지 누워야 해요. 2시간 10분 남았어요');
+  it('버튼용 기상 시각', () => {
+    expect(v.wakeText).toBe('오전 7:55');
   });
 });
 
-describe('상태별 문구', () => {
-  it('bedPassed: 지난 시간과 목표 대비 부족분', () => {
-    const v = vm(at(2026, 12, 2, 0, 30));
-    if (v.kind !== 'result') throw new Error();
-    expect(v.bed.caption).toBe('20분 지났어요');
-    expect(v.bed.captionTone).toBe('warn');
-    expect(v.sleepNow.value).toBe('7시간 10분');
-    expect(v.sleepNow.caption).toBe('목표보다 20분 적어요 · 지금 바로 누워요');
+describe('warn — 자야 할 시각 지남 (00:40)', () => {
+  const v = vm(at(2026, 12, 2, 0, 40));
+  it('지난 시각을 미래형으로 보여주지 않는다', () => {
+    expect(v.tone).toBe('warn');
+    expect(v.depart.text).toBe('오늘 오전 9:00에 나가요');
+    expect(v.hero.value).toBe('7시간');
+    expect(v.hero.pill).toBe('목표보다 30분 짧아요. 지금 누우면 좋아요');
+    expect(v.bed).toMatchObject({ value: '30분 지났어요', tone: 'warn' });
   });
+});
 
-  it('자야 할 시각 딱 맞으면', () => {
-    const v = vm(at(2026, 12, 2, 0, 10));
-    if (v.kind !== 'result') throw new Error();
-    expect(v.bed.caption).toBe('지금 누우면 딱 맞아요');
+describe('danger — 5시간 미만 (03:30)', () => {
+  const v = vm(at(2026, 12, 2, 3, 30));
+  it('위험 신호', () => {
+    expect(v.tone).toBe('danger');
+    expect(v.hero.value).toBe('4시간 10분');
+    expect(v.hero.pill).toBe('잠이 많이 부족해요. 바로 누워요');
+    expect(v.bed).toMatchObject({ value: '3시간 20분 지났어요', tone: 'danger' });
   });
+});
 
-  it('tooShort: danger 색과 경고 문구', () => {
-    const v = vm(at(2026, 12, 2, 5, 0));
-    if (v.kind !== 'result') throw new Error();
-    expect(v.sleepNow.value).toBe('2시간 40분');
-    expect(v.sleepNow.tone).toBe('danger');
-    expect(v.sleepNow.caption).toBe('3시간도 못 자요 · 지금 바로 누워요');
-  });
-
-  it('5~7시간은 warn', () => {
-    const v = vm(at(2026, 12, 2, 1, 40));
-    if (v.kind !== 'result') throw new Error();
-    expect(v.sleepNow.value).toBe('6시간');
-    expect(v.sleepNow.tone).toBe('warn');
-  });
-
-  it('wakePassed: 결과 대신 경고', () => {
-    const v = vm(at(2026, 12, 2, 8, 20));
-    expect(v.kind).toBe('late');
-    if (v.kind !== 'late') return;
-    expect(v.message).toBe('지금 준비 시작해도 25분 늦어요');
-    expect(v.depart.question).toBe('오늘 몇 시에 나가요?');
-    expect(v.depart.sub).toBe('오늘 출발');
+describe('late — 이미 늦음 (08:20)', () => {
+  const v = vm(at(2026, 12, 2, 8, 20));
+  it('히어로 자리에 늦는 시간, 자려면·일어날 줄은 숨김, 출발·준비 줄은 유지', () => {
+    expect(v.tone).toBe('late');
+    expect(v.hero.value).toBe('25분 늦어요');
+    expect(v.hero.pill).toBe('준비 시간이 출발까지 남은 시간보다 길어요');
+    expect(v.hero.a11y).toBe('25분 늦어요. 준비 시간이 출발까지 남은 시간보다 길어요');
+    expect(v.bed).toBeNull();
+    expect(v.wake).toBeNull();
+    expect(v.depart.text).toBe('오늘 오전 9:00에 나가요');
+    expect(v.prep.value).toBe('1시간 5분');
   });
 });
 
 describe('옵션', () => {
   it('24시간제', () => {
-    const v = vm(at(2026, 12, 1, 22, 0), '09:00', { use24h: true });
-    if (v.kind !== 'result') throw new Error();
-    expect(v.depart.time).toBe('09:00');
-    expect(v.wake.value).toBe('07:55');
-    expect(v.bed.value).toBe('00:10');
-    // 읽기는 24시간제와 관계없이 같은 형식
-    expect(v.wake.a11y).toBe('일어날 시간 오전 7시 55분, 준비 1시간 5분');
+    const v = vm(at(2026, 12, 1, 22, 0), { use24h: true });
+    expect(v.depart.text).toBe('내일 09:00에 나가요');
+    expect(v.wake?.value).toBe('07:55');
+    expect(v.bed?.value).toBe('00:10까지 누워요');
+    expect(v.wake?.a11y).toBe('일어날 시간, 오전 7시 55분');
   });
 
-  it('목표 8시간이면 라벨이 바뀐다', () => {
-    const v = vm(at(2026, 12, 1, 22, 0), '09:00', { target: 480 });
-    if (v.kind !== 'result') throw new Error();
-    expect(v.bed.label).toBe('8시간 자려면');
-    expect(v.bed.value).toBe('오후 11:40');
+  it('목표 8시간이면 라벨이 바뀌고 기준도 바뀐다', () => {
+    const v = vm(at(2026, 12, 1, 22, 0), { target: 480 });
+    expect(v.bed?.label).toBe('8시간 자려면');
+    expect(v.bed?.value).toBe('오후 11:40까지 누워요');
   });
 
-  it('수면 주기 칩', () => {
-    const v = vm(at(2026, 12, 1, 23, 0), '09:00', { cycleMode: true });
-    if (v.kind !== 'result') throw new Error();
-    expect(v.cycles?.map((c) => c.label)).toEqual([
-      '새벽 12:10 · 5주기 7h30m',
-      '새벽 1:40 · 4주기 6h',
-      '새벽 3:10 · 3주기 4h30m',
-    ]);
-    expect(v.cycles?.[0].a11y).toBe('새벽 12시 10분에 누우면 5주기, 7시간 30분');
+  it('수면 주기 추천은 켰을 때만 한 줄', () => {
+    expect(vm(at(2026, 12, 1, 22, 0)).cycleHint).toBeUndefined();
+    expect(vm(at(2026, 12, 1, 22, 0), { cycleMode: true }).cycleHint).toBe(
+      '수면 주기에 맞추면 오전 7:15에 일어나는 게 개운해요',
+    );
   });
+});
 
-  it('cycleMode 꺼지면 칩 없음', () => {
-    const v = vm(at(2026, 12, 1, 22, 0));
-    if (v.kind !== 'result') throw new Error();
-    expect(v.cycles).toBeUndefined();
+describe('cycleWakeHint', () => {
+  it('지금 잠들면 끝나는 90분 주기 중 기상 시각 이전의 가장 늦은 시각', () => {
+    // 22:15 잠듦 → 6주기 = 07:15, 기상 07:55 이전
+    expect(cycleWakeHint(at(2026, 12, 1, 22, 0), at(2026, 12, 2, 7, 55), 15)).toEqual(at(2026, 12, 2, 7, 15));
+  });
+  it('3주기(4시간 30분)도 못 채우면 없음', () => {
+    expect(cycleWakeHint(at(2026, 12, 2, 4, 0), at(2026, 12, 2, 7, 55), 15)).toBeNull();
+  });
+  it('기상 시각과 딱 맞으면 따로 안내하지 않음', () => {
+    // 22:40 + 잠들기 15분 = 22:55, 6주기 뒤 = 07:55 (기상 시각과 같음)
+    expect(cycleWakeHint(at(2026, 12, 1, 22, 40), at(2026, 12, 2, 7, 55), 15)).toBeNull();
   });
 });

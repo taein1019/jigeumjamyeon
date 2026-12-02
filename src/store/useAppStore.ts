@@ -8,6 +8,7 @@ import { createId } from '@/lib/id';
 
 import * as actions from './actions';
 import { createDefaultState } from './defaults';
+import { migrateState, STORE_VERSION } from './migrate';
 import * as routine from './routineActions';
 import * as settings from './settingsActions';
 import type {
@@ -45,12 +46,14 @@ interface AppActions {
   setCycleMode: (on: boolean) => void;
   setUse24h: (on: boolean) => void;
   setBedtimeReminder: (minutes: BedtimeReminderMin) => void;
+  setBedtimeReminderOn: (on: boolean) => void;
   setThemeMode: (mode: ThemeMode) => void;
   setAlarmMethod: (method: AlarmMethod) => void;
   completeOnboarding: () => void;
   resetOnboarding: () => void;
 
   addAlarmLog: (log: AlarmLog) => void;
+  cancelAlarmLog: (id: string) => void;
 }
 
 export type AppState = PersistedState & AppActions;
@@ -95,16 +98,19 @@ export const useAppStore = create<AppState>()(
       setCycleMode: (on) => set((s) => settings.setCycleMode(s, on)),
       setUse24h: (on) => set((s) => settings.setUse24h(s, on)),
       setBedtimeReminder: (minutes) => set((s) => settings.setBedtimeReminder(s, minutes)),
+      setBedtimeReminderOn: (on) => set((s) => settings.setBedtimeReminderOn(s, on)),
       setThemeMode: (mode) => set((s) => settings.setThemeMode(s, mode)),
       setAlarmMethod: (method) => set((s) => settings.setAlarmMethod(s, method)),
       completeOnboarding: () => set((s) => settings.completeOnboarding(s)),
       resetOnboarding: () => set((s) => settings.resetOnboarding(s)),
 
       addAlarmLog: (log) => set((s) => actions.addAlarmLog(s, log)),
+      cancelAlarmLog: (id) => set((s) => actions.cancelAlarmLog(s, id, new Date())),
     }),
     {
       name: STORAGE_KEY,
-      version: 1,
+      version: STORE_VERSION,
+      migrate: (persisted, fromVersion) => migrateState(persisted, fromVersion),
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s): PersistedState => ({
         schemaVersion: s.schemaVersion,

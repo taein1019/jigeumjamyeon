@@ -1,71 +1,87 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import OnboardingScreen from '@/app/onboarding';
+import { requestAlarmPermission } from '@/features/alarm/useAlarmPermission';
 import { requestNotificationPermission } from '@/features/notifications/permission';
 import { useAppStore } from '@/store/useAppStore';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn(), back: jest.fn(), replace: jest.fn() } }));
 jest.mock('@/features/notifications/permission', () => ({ requestNotificationPermission: jest.fn() }));
+jest.mock('@/features/alarm/useAlarmPermission', () => ({ requestAlarmPermission: jest.fn() }));
+jest.mock('@react-native-community/datetimepicker', () => {
+  const { View } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    default: (props: { testID?: string }) => <View {...props} />,
+    DateTimePickerAndroid: { open: jest.fn() },
+  };
+});
 
-const request = requestNotificationPermission as jest.MockedFunction<typeof requestNotificationPermission>;
+const notif = requestNotificationPermission as jest.Mock;
+const alarm = requestAlarmPermission as jest.Mock;
 const initial = useAppStore.getState();
 
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date(2026, 11, 1, 22, 0) });
   useAppStore.setState(initial, true);
   jest.clearAllMocks();
+  notif.mockResolvedValue('granted');
+  alarm.mockResolvedValue(undefined);
 });
-
 afterEach(() => jest.useRealTimers());
 
-async function goToStep3() {
-  await render(<OnboardingScreen />);
-  await fireEvent.press(screen.getByRole('button', { name: '다음' }));
+async function next() {
   await fireEvent.press(screen.getByRole('button', { name: '다음' }));
 }
 
-it('1장: 소개와 나가는 시간', async () => {
+it('1장: 제목·설명·휠, 휠을 돌리면 나가는 시간이 바뀐다', async () => {
   await render(<OnboardingScreen />);
   expect(screen.getByLabelText('3단계 중 1단계')).toBeTruthy();
-  expect(screen.getByText('그것만 알려주면 지금 자면 몇 시간 잘 수 있는지 알려드릴게요.')).toBeTruthy();
-  expect(screen.getByLabelText('나가는 시간, 내일 오전 9시')).toBeTruthy();
+  expect(screen.getByText('내일 몇 시에 나가요?')).toBeTruthy();
+  expect(screen.getByText('이 시간만 알면 언제 일어나고 언제 자야 할지 계산해 드려요')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: '이전' })).toBeNull();
+  await fireEvent(screen.getByTestId('onboarding-picker'), 'valueChange', {}, new Date(2026, 11, 1, 8, 0));
+  expect(useAppStore.getState().lastInput.departTime).toBe('08:00');
 });
 
-it('2장: 준비 항목을 켜고 끄면 합계가 바뀌고, 이전으로 돌아갈 수 있다', async () => {
+it('2장: 체크 줄로 고르면 합계가 바뀌고, "이전"으로 돌아갈 수 있다', async () => {
   await render(<OnboardingScreen />);
-  await fireEvent.press(screen.getByRole('button', { name: '다음' }));
-  expect(screen.getByLabelText('준비 총 1시간 5분')).toBeTruthy();
-  await fireEvent(screen.getByLabelText('화장/머리 포함'), 'valueChange', true);
-  expect(screen.getByLabelText('준비 총 1시간 20분')).toBeTruthy();
+  await next();
+  expect(screen.getByText('나가기 전에 뭘 하나요?')).toBeTruthy();
+  expect(screen.getByText('준비에 1시간 5분 걸려요')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('checkbox', { name: '화장/머리, 15분' }));
+  expect(screen.getByText('준비에 1시간 20분 걸려요')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: '이전' }));
   expect(screen.getByLabelText('3단계 중 1단계')).toBeTruthy();
 });
 
-it('3장: 알림을 허용하면 끝내고 메인으로', async () => {
-  request.mockResolvedValue('granted');
-  await goToStep3();
-  expect(screen.getByText('취침 시간과 기상 알람을 알려드리려면 알림이 필요해요.')).toBeTruthy();
-  await fireEvent.press(screen.getByRole('button', { name: '알림 허용하기' }));
-  expect(request).toHaveBeenCalled();
+it('3장: 허락하기 → 알림·알람 권한을 묻고 메인으로', async () => {
+  await render(<OnboardingScreen />);
+  await next();
+  await next();
+  expect(screen.getByText('알람과 알림을 허락해 주세요')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: '허락하기' }));
+  await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/'));
+  expect(notif).toHaveBeenCalled();
+  expect(alarm).toHaveBeenCalledWith('iosAlarmKit');
   expect(useAppStore.getState().settings.onboardingDone).toBe(true);
-  expect(router.replace).toHaveBeenCalledWith('/');
 });
 
-it('3장: 거절하면 안내 후 시작하기', async () => {
-  request.mockResolvedValue('denied');
-  await goToStep3();
-  await fireEvent.press(screen.getByRole('button', { name: '알림 허용하기' }));
-  expect(screen.getByText('괜찮아요. 기기 설정에서 언제든 켤 수 있어요.')).toBeTruthy();
-  expect(useAppStore.getState().settings.onboardingDone).toBe(false);
-  await fireEvent.press(screen.getByRole('button', { name: '시작하기' }));
-  expect(useAppStore.getState().settings.onboardingDone).toBe(true);
+it('3장: 거절해도 시작할 수 있다 (메인에서 다시 안내)', async () => {
+  notif.mockResolvedValue('denied');
+  await render(<OnboardingScreen />);
+  await next();
+  await next();
+  await fireEvent.press(screen.getByRole('button', { name: '허락하기' }));
+  await waitFor(() => expect(useAppStore.getState().settings.onboardingDone).toBe(true));
 });
 
 it('3장: 나중에 할게요', async () => {
-  await goToStep3();
+  await render(<OnboardingScreen />);
+  await next();
+  await next();
   await fireEvent.press(screen.getByRole('button', { name: '나중에 할게요' }));
-  expect(request).not.toHaveBeenCalled();
-  expect(useAppStore.getState().settings.onboardingDone).toBe(true);
+  expect(notif).not.toHaveBeenCalled();
   expect(router.replace).toHaveBeenCalledWith('/');
 });

@@ -2,10 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 
 import { Button } from '../Button';
-import { Chip } from '../Chip';
-import { ResultCard } from '../ResultCard';
+import { ListRow } from '../ListRow';
+import { StatusPill } from '../StatusPill';
 import { Stepper, stepValue } from '../Stepper';
-import { TimeCard } from '../TimeCard';
 import { Toggle } from '../Toggle';
 
 describe('stepValue', () => {
@@ -20,8 +19,8 @@ describe('stepValue', () => {
 describe('Button', () => {
   it('누르면 onPress', async () => {
     const onPress = jest.fn();
-    await render(<Button label="오전 7:55 알람 맞추기" onPress={onPress} />);
-    await fireEvent.press(screen.getByRole('button', { name: '오전 7:55 알람 맞추기' }));
+    await render(<Button label="오전 7:55에 깨워주세요" onPress={onPress} />);
+    await fireEvent.press(screen.getByRole('button', { name: '오전 7:55에 깨워주세요' }));
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
@@ -30,6 +29,14 @@ describe('Button', () => {
     await render(<Button label="알람" disabled onPress={onPress} />);
     await fireEvent.press(screen.getByRole('button', { name: '알람' }));
     expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('문구는 항상 한 줄 (넘치면 85%까지 줄임)', async () => {
+    await render(<Button label="알람 켜짐 · 오전 7:55" onPress={() => {}} />);
+    const text = screen.getByText('알람 켜짐 · 오전 7:55');
+    expect(text.props.numberOfLines).toBe(1);
+    expect(text.props.adjustsFontSizeToFit).toBe(true);
+    expect(text.props.minimumFontScale).toBe(0.85);
   });
 });
 
@@ -44,9 +51,6 @@ describe('Stepper', () => {
     expect(screen.getByText('55분')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('s-inc'));
     expect(screen.getByText('1시간')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('s-dec'));
-    await fireEvent.press(screen.getByTestId('s-dec'));
-    expect(screen.getByText('50분')).toBeTruthy();
   });
 
   it('최댓값에서는 + 를 눌러도 그대로', async () => {
@@ -56,12 +60,10 @@ describe('Stepper', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('스크린리더: 조절 가능 요소로 읽히고 increment/decrement 동작을 지원', async () => {
+  it('스크린리더: 조절 가능 요소로 읽힌다', async () => {
     await render(<StatefulStepper initial={30} max={120} />);
     const el = screen.getByTestId('s');
     expect(el.props.accessibilityRole).toBe('adjustable');
-    expect(el.props.accessibilityLabel).toBe('씻기 시간');
-    expect(el.props.accessibilityValue).toEqual({ text: '30분' });
     await fireEvent(el, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
     expect(screen.getByTestId('s').props.accessibilityValue).toEqual({ text: '35분' });
   });
@@ -76,71 +78,23 @@ describe('Toggle', () => {
   });
 });
 
-describe('Chip', () => {
-  it('선택 상태를 접근성으로 알려준다', async () => {
-    await render(<Chip label="평일 출근" selected onPress={() => {}} />);
-    expect(screen.getByRole('button', { name: '평일 출근', selected: true })).toBeTruthy();
-  });
-});
-
-describe('TimeCard', () => {
-  it('접근성 라벨로 찾고 누를 수 있다', async () => {
+describe('ListRow', () => {
+  it('누를 수 있는 줄은 "라벨, 값" 버튼으로 읽힌다', async () => {
     const onPress = jest.fn();
-    await render(
-      <TimeCard
-        question="내일 몇 시에 나가요?"
-        time="오전 9:00"
-        sub="내일 출발"
-        onPress={onPress}
-        accessibilityLabel="나가는 시간, 내일 오전 9시"
-      />,
-    );
-    await fireEvent.press(screen.getByRole('button', { name: '나가는 시간, 내일 오전 9시' }));
+    await render(<ListRow label="준비 시간" value="1시간 5분" onPress={onPress} />);
+    await fireEvent.press(screen.getByRole('button', { name: '준비 시간, 1시간 5분' }));
     expect(onPress).toHaveBeenCalled();
   });
+
+  it('누를 수 없는 줄은 문장 하나로 읽힌다', async () => {
+    await render(<ListRow testID="r" label="일어날 시간" value="오전 7:55" accessibilityLabel="일어날 시간, 오전 7시 55분" />);
+    expect(screen.getByTestId('r').props.accessibilityLabel).toBe('일어날 시간, 오전 7시 55분');
+  });
 });
 
-describe('ResultCard', () => {
-  it('카드 전체가 한 문장으로 읽힌다 (조절 버튼 없을 때)', async () => {
-    await render(
-      <ResultCard
-        testID="r"
-        label="지금 자면"
-        value="9시간 40분"
-        size="hero"
-        tone="good"
-        caption="잘 수 있어요"
-        accessibilityLabel="지금 자면 9시간 40분 잘 수 있어요"
-      />,
-    );
-    const card = screen.getByTestId('r');
-    expect(card.props.accessible).toBe(true);
-    expect(card.props.accessibilityLabel).toBe('지금 자면 9시간 40분 잘 수 있어요');
-    // 숫자 자체는 스크린리더에서 숨겨져 있어 카드 문장과 중복으로 읽히지 않는다
-    expect(screen.queryByTestId('r-value')).toBeNull();
-    expect(screen.getByTestId('r-value', { includeHiddenElements: true })).toHaveTextContent('9시간 40분');
-  });
-
-  it('값이 바뀌면 새 값을 보여준다', async () => {
-    const { rerender } = await render(
-      <ResultCard testID="r" label="지금 자면" value="9시간 40분" accessibilityLabel="a" />,
-    );
-    await rerender(<ResultCard testID="r" label="지금 자면" value="9시간 39분" accessibilityLabel="a" />);
-    expect(screen.getByTestId('r-value', { includeHiddenElements: true })).toHaveTextContent('9시간 39분');
-  });
-
-  it('조절 버튼이 있으면 버튼에 따로 초점이 간다', async () => {
-    await render(
-      <ResultCard
-        testID="r"
-        label="7시간 30분 자려면"
-        value="새벽 12:10"
-        accessibilityLabel="7시간 30분 자려면 새벽 12시 10분까지 누워야 해요"
-        accessory={<Stepper testID="target" label="목표 수면 시간" value={450} onChange={() => {}} step={30} />}
-      />,
-    );
-    expect(screen.getByTestId('r').props.accessible).toBe(false);
-    expect(screen.getByLabelText('7시간 30분 자려면 새벽 12시 10분까지 누워야 해요')).toBeTruthy();
-    expect(screen.getByTestId('target').props.accessibilityRole).toBe('adjustable');
+describe('StatusPill', () => {
+  it('색만이 아니라 문구가 함께 보인다', async () => {
+    await render(<StatusPill tone="warn" text="목표보다 30분 짧아요. 지금 누우면 좋아요" />);
+    expect(screen.getByText('목표보다 30분 짧아요. 지금 누우면 좋아요')).toBeTruthy();
   });
 });

@@ -1,8 +1,8 @@
-import { GripVertical, Trash2 } from 'lucide-react-native';
+import { GripVertical } from 'lucide-react-native';
 import { View } from 'react-native';
 import Sortable from 'react-native-sortables';
 
-import { Icon, IconButton, Stepper, TextField, Toggle } from '@/components';
+import { AppText, Button, Icon, Stepper, TextField, Toggle } from '@/components';
 import { ITEM_MINUTES_MAX } from '@/store/routineActions';
 import type { PrepItem } from '@/store/types';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -13,29 +13,31 @@ interface Props {
   item: PrepItem;
   index: number;
   count: number;
+  /** 편집 모드: 이름 고치기 + 삭제 버튼 */
+  editing: boolean;
   autoFocus: boolean;
+  divider: boolean;
   onChange: (patch: Partial<Pick<PrepItem, 'name' | 'minutes' | 'enabled'>>) => void;
   onDelete: () => void;
   onMove: (toIndex: number) => void;
 }
 
 /**
- * 준비 항목 한 줄.
- *  [핸들] 이름                    [켜기]
- *         [− 30분 +]              [삭제]
- * 순서는 핸들을 끌어서 바꾼다. 스크린리더는 핸들의 "위로/아래로 옮기기" 동작을 쓴다.
+ * 준비 항목 한 줄: [핸들] 이름 ··· [− 30분 +] [스위치]
+ * 편집 모드에서는 이름을 고칠 수 있고 스테퍼·스위치 대신 "삭제"가 보인다.
  */
-export function PrepItemRow({ item, index, count, autoFocus, onChange, onDelete, onMove }: Props) {
+export function PrepItemRow({ item, index, count, editing, autoFocus, divider, onChange, onDelete, onMove }: Props) {
   const t = useTheme();
   return (
     <View
       style={{
-        backgroundColor: t.color.surface,
-        borderRadius: t.radius.card,
-        paddingVertical: t.space.sm,
-        paddingRight: t.space.md,
+        minHeight: t.size.rowHeight,
         flexDirection: 'row',
-        alignItems: 'flex-start',
+        alignItems: 'center',
+        gap: t.space.xs,
+        backgroundColor: t.color.surface,
+        borderBottomWidth: divider ? t.stroke.hairline : 0,
+        borderBottomColor: t.color.line,
       }}
     >
       <Sortable.Handle>
@@ -55,28 +57,30 @@ export function PrepItemRow({ item, index, count, autoFocus, onChange, onDelete,
           }}
           style={{ width: t.size.minTouch, height: t.size.minTouch, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Icon icon={GripVertical} />
+          <Icon icon={GripVertical} size="small" />
         </View>
       </Sortable.Handle>
 
-      <View style={{ flex: 1, gap: t.space.xs }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-          <View style={{ flex: 1 }}>
-            <TextField
-              value={item.name}
-              onCommit={(name) => onChange({ name })}
-              accessibilityLabel={`항목 이름, ${item.name}`}
-              tone={item.enabled ? 'text' : 'muted'}
-              autoFocus={autoFocus}
-            />
-          </View>
-          <Toggle
-            value={item.enabled}
-            onValueChange={(enabled) => onChange({ enabled })}
-            accessibilityLabel={`${item.name} 포함`}
+      <View style={{ flex: 1, flexShrink: 1 }}>
+        {editing ? (
+          <TextField
+            value={item.name}
+            onCommit={(name) => onChange({ name })}
+            accessibilityLabel={`항목 이름, ${item.name}`}
+            variant="label"
+            autoFocus={autoFocus}
           />
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        ) : (
+          <AppText variant="label" tone={item.enabled ? 'text' : 'muted'} numberOfLines={2}>
+            {item.name}
+          </AppText>
+        )}
+      </View>
+
+      {editing ? (
+        <Button variant="text" destructive label="삭제" accessibilityLabel={`${item.name} 삭제`} onPress={onDelete} />
+      ) : (
+        <>
           <Stepper
             label={`${item.name} 시간`}
             value={item.minutes}
@@ -84,10 +88,15 @@ export function PrepItemRow({ item, index, count, autoFocus, onChange, onDelete,
             step={ITEM_STEP}
             min={0}
             max={ITEM_MINUTES_MAX}
+            compact
           />
-          <IconButton icon={Trash2} label={`${item.name} 삭제`} onPress={onDelete} />
-        </View>
-      </View>
+          <Toggle
+            value={item.enabled}
+            onValueChange={(enabled) => onChange({ enabled })}
+            accessibilityLabel={`${item.name} 포함`}
+          />
+        </>
+      )}
     </View>
   );
 }

@@ -22,7 +22,7 @@ export function TextField({
   value,
   onCommit,
   accessibilityLabel,
-  variant = 'bodyStrong',
+  variant = 'body',
   tone = 'text',
   placeholder,
   maxLength = 20,

@@ -1,4 +1,4 @@
-import { activePreset, addAlarmLog, selectPreset, setDepartTime, setTargetSleep } from '../actions';
+import { activePreset, addAlarmLog, cancelAlarmLog, selectPreset, setDepartTime, setTargetSleep } from '../actions';
 import { createDefaultPreset, createDefaultState, defaultAlarmMethod } from '../defaults';
 
 const NOW = new Date(2026, 11, 1, 22, 0);
@@ -26,7 +26,8 @@ describe('기본 상태', () => {
       targetSleepMin: 450,
       cycleMode: false,
       use24h: false,
-      bedtimeReminderMin: null,
+      bedtimeReminderOn: false,
+      bedtimeReminderMin: 10,
       themeMode: 'dark',
       alarmMethod: 'iosAlarmKit',
       onboardingDone: false,
@@ -62,11 +63,11 @@ describe('setDepartTime', () => {
 });
 
 describe('setTargetSleep', () => {
-  it('4~10시간 범위로 제한', () => {
+  it('6~9시간 범위로 제한', () => {
     const s = createDefaultState(NOW, 'ios');
     expect(setTargetSleep(s, 480).lastInput.targetSleepMin).toBe(480);
-    expect(setTargetSleep(s, 120).lastInput.targetSleepMin).toBe(240);
-    expect(setTargetSleep(s, 700).lastInput.targetSleepMin).toBe(600);
+    expect(setTargetSleep(s, 120).lastInput.targetSleepMin).toBe(360);
+    expect(setTargetSleep(s, 700).lastInput.targetSleepMin).toBe(540);
   });
 });
 
@@ -80,6 +81,18 @@ describe('addAlarmLog', () => {
     expect(s.alarmLogs).toHaveLength(14);
     expect(s.alarmLogs[0].id).toBe('a19');
     expect(s.alarmLogs.at(-1)!.id).toBe('a6');
+  });
+});
+
+describe('cancelAlarmLog', () => {
+  it('끈 시각만 적고 기록은 남긴다', () => {
+    const created = new Date(2026, 11, 1, 22, 0).toISOString();
+    const s = addAlarmLog(createDefaultState(NOW, 'ios'), {
+      id: 'a', wakeAt: created, createdAt: created, method: 'iosAlarmKit',
+    });
+    const next = cancelAlarmLog(s, 'a', new Date(2026, 11, 1, 22, 5));
+    expect(next.alarmLogs).toHaveLength(1);
+    expect(next.alarmLogs[0].cancelledAt).toBe(new Date(2026, 11, 1, 22, 5).toISOString());
   });
 });
 

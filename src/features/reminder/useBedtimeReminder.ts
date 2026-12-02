@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 
 import { useSleepResult } from '@/hooks/useSleepResult';
 import { planBedtimeReminder, type ReminderPlan } from '@/lib/reminderPlan';
+import { activeReminderMin } from '@/store/settingsActions';
 import { useAppStore } from '@/store/useAppStore';
 
 import { syncBedtimeReminder } from './scheduler';
@@ -12,7 +13,8 @@ const SYNC_DELAY_MS = 500;
 /** 지금 설정으로 오늘 밤 알림 계획 */
 export function useBedtimePlan(reminderOverride?: number | null): ReminderPlan | null {
   const { now, result, settings } = useSleepResult();
-  const reminderMin = reminderOverride === undefined ? settings.bedtimeReminderMin : reminderOverride;
+  // 꺼져 있으면 null. override를 주면 스위치를 켰을 때의 계획을 미리 본다
+  const reminderMin = reminderOverride === undefined ? activeReminderMin(settings) : reminderOverride;
   return useMemo(
     () =>
       planBedtimeReminder({

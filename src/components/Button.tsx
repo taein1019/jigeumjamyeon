@@ -10,33 +10,47 @@ import { Icon } from './Icon';
 export interface ButtonProps {
   label: string;
   onPress: () => void;
-  /** primary: 하단 고정 주 버튼 / secondary: 보조 버튼 */
-  variant?: 'primary' | 'secondary';
+  /**
+   * primary   : 화면의 주 버튼 (accent 배경) — 화면당 하나
+   * secondary : 보조 버튼 (surface2 배경)
+   * text      : 글자만 있는 버튼 (링크 모양, 터치 영역 44)
+   */
+  variant?: 'primary' | 'secondary' | 'text';
   icon?: LucideIcon;
+  /** 삭제처럼 되돌릴 수 없는 동작 (위험색) */
+  destructive?: boolean;
   disabled?: boolean;
+  accessibilityLabel?: string;
   accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
+
+/** 문구는 항상 한 줄 — 넘치면 85%까지만 줄인다 */
+const MIN_FONT_SCALE = 0.85;
 
 export function Button({
   label,
   onPress,
   variant = 'primary',
   icon,
+  destructive = false,
   disabled = false,
+  accessibilityLabel,
   accessibilityHint,
   style,
   testID,
 }: ButtonProps) {
   const t = useTheme();
   const primary = variant === 'primary';
+  const text = variant === 'text';
+  const tone = destructive ? 'danger' : primary ? 'onAccent' : text ? 'accent' : 'text';
 
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled }}
       disabled={disabled}
@@ -46,22 +60,27 @@ export function Button({
       }}
       style={({ pressed }) => [
         {
-          minHeight: t.size.buttonHeight,
+          minHeight: text ? t.size.minTouch : t.size.buttonHeight,
           borderRadius: t.radius.button,
-          paddingHorizontal: t.space.xl,
+          paddingHorizontal: text ? t.space.sm : t.space.xl,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: primary ? t.color.accent : 'transparent',
-          borderWidth: primary ? 0 : t.stroke.hairline,
-          borderColor: t.color.line,
+          backgroundColor: primary ? t.color.accent : text ? 'transparent' : t.color.surface2,
           opacity: disabled ? t.opacity.disabled : pressed ? t.opacity.pressed : 1,
         },
         style,
       ]}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-        {icon ? <Icon icon={icon} tone={primary ? 'onAccent' : 'text'} size="small" /> : null}
-        <AppText variant="button" tone={primary ? 'onAccent' : 'text'}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm, maxWidth: '100%' }}>
+        {icon ? <Icon icon={icon} tone={tone} size="small" /> : null}
+        <AppText
+          variant={text ? 'label' : 'body'}
+          tone={tone}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={MIN_FONT_SCALE}
+          style={{ flexShrink: 1 }}
+        >
           {label}
         </AppText>
       </View>

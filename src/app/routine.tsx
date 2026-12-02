@@ -1,12 +1,22 @@
 import { router } from 'expo-router';
-import { ChevronLeft, Clock, Pencil, Plus } from 'lucide-react-native';
+import { ChevronDown, Plus } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Sortable, { type SortableGridRenderItem } from 'react-native-sortables';
 
-import { AppText, Button, Card, Icon, IconButton, Stepper, TextField, ValueRow } from '@/components';
+import {
+  AppText,
+  BackButton,
+  Button,
+  ContentColumn,
+  HeaderBar,
+  Icon,
+  ListRow,
+  Stepper,
+  TextField,
+} from '@/components';
 import { openDepartPicker } from '@/features/departPicker/openDepartPicker';
 import { PrepItemRow } from '@/features/routine/PrepItemRow';
 import { hhmmToDate } from '@/lib/sleepCalc';
@@ -18,18 +28,23 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 const BUFFER_STEP = 5;
 
-/** 02 준비 루틴 — 지금 선택된 루틴의 항목·여유 시간·기본 출발 시간을 편집한다. */
+/**
+ * 준비 루틴 — 메인의 "준비 시간" 줄에서 바로 온다.
+ * 제목(루틴 이름 ⌄)을 누르면 루틴 바꾸기 시트. "편집"을 누르면 이름 고치기·삭제.
+ */
 export default function RoutineScreen() {
   const t = useTheme();
   const preset = useActivePreset();
   const use24h = useAppStore((s) => s.settings.use24h);
   const store = useAppStore.getState;
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const [editing, setEditing] = useState(false);
   const [focusId, setFocusId] = useState<string | null>(null);
 
   const presetId = preset.id;
   const total = presetTotalMin(preset);
   const departDate = hhmmToDate(preset.defaultDepartTime);
+  const items = preset.items;
 
   const confirmDelete = useCallback(
     (item: PrepItem) =>
@@ -40,14 +55,15 @@ export default function RoutineScreen() {
     [presetId, store],
   );
 
-  const items = preset.items;
   const renderItem = useCallback<SortableGridRenderItem<PrepItem>>(
     ({ item, index }) => (
       <PrepItemRow
         item={item}
         index={index}
         count={items.length}
+        editing={editing}
         autoFocus={item.id === focusId}
+        divider
         onChange={(patch) => store().updatePrepItem(presetId, item.id, patch)}
         onDelete={() => confirmDelete(item)}
         onMove={(to) =>
@@ -62,120 +78,167 @@ export default function RoutineScreen() {
         }
       />
     ),
-    [items, presetId, focusId, confirmDelete, store],
+    [items, editing, presetId, focusId, confirmDelete, store],
   );
 
   const addItem = () => {
+    setEditing(true);
     setFocusId(store().addPrepItem(presetId));
     requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
   };
 
+  const card = { backgroundColor: t.color.surface, borderRadius: t.radius.card, overflow: 'hidden' as const };
+
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.color.bg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: t.space.sm }}>
-        <IconButton icon={ChevronLeft} label="뒤로" onPress={() => router.back()} />
-        <AppText variant="title" accessibilityRole="header">
-          준비 루틴
-        </AppText>
-      </View>
+    <SafeAreaView edges={['top', 'left', 'right', 'bottom']} style={{ flex: 1, backgroundColor: t.color.bg }}>
+      <ContentColumn>
+        <HeaderBar
+          left={<BackButton onPress={() => router.back()} />}
+          title={
+            <Pressable
+              testID="preset-switch"
+              accessibilityRole="button"
+              accessibilityLabel={`준비 루틴, ${preset.name}`}
+              accessibilityHint="눌러서 다른 루틴으로 바꿔요"
+              onPress={() => router.push('/presets')}
+              style={({ pressed }) => ({
+                minHeight: t.size.minTouch,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: t.space.xs,
+                opacity: pressed ? t.opacity.pressed : 1,
+              })}
+            >
+              <AppText variant="title" numberOfLines={1}>
+                {preset.name}
+              </AppText>
+              <Icon icon={ChevronDown} size="small" />
+            </Pressable>
+          }
+          right={
+            <Button
+              testID="edit-toggle"
+              variant="text"
+              label={editing ? '완료' : '편집'}
+              onPress={() => {
+                setEditing((v) => !v);
+                setFocusId(null);
+              }}
+            />
+          }
+        />
+      </ContentColumn>
 
       <Animated.ScrollView
         ref={scrollRef}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
-        contentContainerStyle={{ padding: t.space.lg, gap: t.space.lg }}
+        contentContainerStyle={{ paddingVertical: t.space.lg, paddingHorizontal: t.space.md }}
       >
-        <Card style={{ gap: t.space.sm }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.sm }}>
-            <View style={{ flex: 1 }}>
-              <TextField
-                testID="preset-name"
-                variant="title"
-                value={preset.name}
-                onCommit={(name) => store().renamePreset(presetId, name)}
-                accessibilityLabel={`루틴 이름, ${preset.name}`}
+        <ContentColumn>
+          <View style={{ gap: t.space.lg }}>
+            <View style={[card, { padding: t.space.lg, gap: t.space.xs }]}>
+              <AppText variant="title" testID="total">
+                준비에 {formatDuration(total)} 걸려요
+              </AppText>
+              {preset.bufferMin > 0 ? (
+                <AppText variant="caption" tone="muted">
+                  여유 {formatDuration(preset.bufferMin)} 포함
+                </AppText>
+              ) : null}
+            </View>
+
+            {editing ? (
+              <View style={[card, { paddingHorizontal: t.space.lg }]}>
+                <ListRow
+                  label="루틴 이름"
+                  control={
+                    <View style={{ flex: 1 }}>
+                      <TextField
+                        testID="preset-name"
+                        value={preset.name}
+                        onCommit={(name) => store().renamePreset(presetId, name)}
+                        accessibilityLabel={`루틴 이름, ${preset.name}`}
+                        variant="body"
+                      />
+                    </View>
+                  }
+                />
+              </View>
+            ) : null}
+
+            <View style={{ gap: t.space.sm }}>
+              <AppText variant="caption" tone="muted" style={{ paddingHorizontal: t.space.xs }} accessibilityRole="header">
+                준비 항목 · 왼쪽 손잡이를 끌어 순서를 바꿔요
+              </AppText>
+              <View style={[card, { paddingHorizontal: t.space.sm }]}>
+                <Sortable.Grid
+                  columns={1}
+                  data={items}
+                  keyExtractor={(item) => item.id}
+                  renderItem={renderItem}
+                  customHandle
+                  scrollableRef={scrollRef}
+                  onDragEnd={({ data }) => store().reorderPrepItems(presetId, data.map((i) => i.id))}
+                />
+                <Pressable
+                  testID="add-item"
+                  accessibilityRole="button"
+                  accessibilityLabel="준비 항목 추가"
+                  onPress={addItem}
+                  style={({ pressed }) => ({
+                    minHeight: t.size.rowHeight,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: t.space.sm,
+                    paddingHorizontal: t.space.md,
+                    opacity: pressed ? t.opacity.pressed : 1,
+                  })}
+                >
+                  <Icon icon={Plus} tone="accent" size="small" />
+                  <AppText variant="body" tone="accent">
+                    준비 항목 추가
+                  </AppText>
+                </Pressable>
+              </View>
+            </View>
+
+            <View style={[card, { paddingHorizontal: t.space.lg }]}>
+              <ListRow
+                label="여유 시간"
+                divider
+                control={
+                  <Stepper
+                    testID="buffer"
+                    label="여유 시간"
+                    value={preset.bufferMin}
+                    onChange={(v) => store().setBuffer(presetId, v)}
+                    step={BUFFER_STEP}
+                    max={BUFFER_MAX}
+                    compact
+                  />
+                }
+              />
+              <ListRow
+                testID="preset-depart"
+                label="평소 나가는 시간"
+                value={formatClock(departDate, { use24h })}
+                accessibilityLabel={`평소 나가는 시간, ${formatClockA11y(departDate)}`}
+                accessibilityHint="이 루틴을 고르면 메인에 이 시간이 들어가요"
+                onPress={() =>
+                  openDepartPicker({
+                    departTime: preset.defaultDepartTime,
+                    use24h,
+                    fine: false,
+                    presetId,
+                    onChange: (v) => store().setPresetDepartTime(presetId, v),
+                  })
+                }
               />
             </View>
-            <Icon icon={Pencil} size="small" />
           </View>
-          <ValueRow
-            testID="preset-depart"
-            icon={Clock}
-            label="기본 출발 시간"
-            hint="이 루틴을 고르면 메인에 자동으로 들어가요"
-            value={formatClock(departDate, { use24h })}
-            accessibilityLabel={`기본 출발 시간, ${formatClockA11y(departDate)}`}
-            onPress={() =>
-              openDepartPicker({
-                departTime: preset.defaultDepartTime,
-                use24h,
-                fine: false,
-                presetId,
-                onChange: (v) => store().setPresetDepartTime(presetId, v),
-              })
-            }
-          />
-        </Card>
-
-        <View style={{ gap: t.space.sm }}>
-          <AppText variant="label" tone="muted" accessibilityRole="header">
-            준비 항목 · 핸들을 끌어 순서를 바꿔요
-          </AppText>
-          <Sortable.Grid
-            columns={1}
-            data={preset.items}
-            keyExtractor={(item) => item.id}
-            renderItem={renderItem}
-            rowGap={t.space.sm}
-            customHandle
-            scrollableRef={scrollRef}
-            onDragEnd={({ data }) => store().reorderPrepItems(presetId, data.map((i) => i.id))}
-          />
-        </View>
-
-        <Card density="compact" style={{ flexDirection: 'row', alignItems: 'center', gap: t.space.md }}>
-          <AppText variant="bodyStrong" style={{ flex: 1 }}>
-            혹시 몰라 여유 두기
-          </AppText>
-          <Stepper
-            testID="buffer"
-            label="여유 시간"
-            value={preset.bufferMin}
-            onChange={(v) => store().setBuffer(presetId, v)}
-            step={BUFFER_STEP}
-            max={BUFFER_MAX}
-          />
-        </Card>
+        </ContentColumn>
       </Animated.ScrollView>
-
-      <SafeAreaView edges={['bottom']} style={{ backgroundColor: t.color.bg }}>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: t.space.md,
-            paddingHorizontal: t.space.lg,
-            paddingTop: t.space.sm,
-            paddingBottom: t.space.md,
-          }}
-        >
-          <View
-            accessible
-            accessibilityLabel={`준비 총 ${formatDuration(total)}${preset.bufferMin > 0 ? `, 여유 ${formatDuration(preset.bufferMin)} 포함` : ''}`}
-            style={{ flex: 1 }}
-          >
-            <AppText variant="title" testID="total">
-              총 {formatDuration(total)}
-            </AppText>
-            {preset.bufferMin > 0 ? (
-              <AppText variant="caption" tone="muted">
-                여유 {formatDuration(preset.bufferMin)} 포함
-              </AppText>
-            ) : null}
-          </View>
-          <Button variant="secondary" icon={Plus} label="항목 추가" onPress={addItem} />
-        </View>
-      </SafeAreaView>
     </SafeAreaView>
   );
 }

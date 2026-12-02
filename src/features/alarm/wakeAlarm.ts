@@ -17,7 +17,8 @@ import type { AlarmLog, AlarmMethod } from '@/store/types';
 
 import { ensureAndroidChannel, requestNotificationPermission, REMINDER_CHANNEL_ID } from '../notifications/permission';
 
-export const ALARM_TITLE = '나갈 준비!';
+/** 시스템 알람·알림 제목 (AlarmKit 알람 화면에는 제목만 보인다) */
+export const ALARM_TITLE = '일어날 시간이에요';
 /** 알림 방식: 정각과 그 뒤 몇 분마다 다시 알린다 */
 export const NOTIFICATION_REPEATS_MIN = [0, 3, 6];
 const notificationId = (i: number) => `wake-alarm-${i}`;
@@ -116,4 +117,16 @@ async function cancelPrevious(previous?: AlarmLog): Promise<void> {
   if (previous?.method === 'iosAlarmKit' && WakeAlarm?.isAvailable()) {
     await Promise.all((previous.externalIds ?? []).map((id) => WakeAlarm!.cancel(id).catch(() => {})));
   }
+}
+
+/** 앱이 직접 끌 수 있는 방식인가 (안드로이드 시계 앱 알람은 앱이 지울 수 없다) */
+export function canCancelAlarm(method: AlarmMethod): boolean {
+  return method !== 'androidClock';
+}
+
+/** "알람 끄기" — 앱이 만든 시스템 알람·알림 예약을 지운다. 지울 수 없는 방식이면 false */
+export async function cancelWakeAlarm(log: AlarmLog): Promise<boolean> {
+  if (!canCancelAlarm(log.method)) return false;
+  await cancelPrevious(log);
+  return true;
 }
