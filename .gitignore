@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# 디자인 전달용 압축본 (원본은 docs/design-handoff)
+docs/*.zip
