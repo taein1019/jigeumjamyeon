@@ -140,6 +140,30 @@ describe('상태별 표시 — 골격은 유지, 내용만 바뀐다', () => {
   });
 });
 
+describe('아기 공룡 (누울 시각 밤 12:10)', () => {
+  const dino = (mood: string) => screen.getByTestId(`dino-${mood}`, { includeHiddenElements: true });
+
+  it.each([
+    ['22:00 여유 있을 때 → 손 흔들기', at(22, 0), 'awake'],
+    ['23:50 누울 시간 → 하품', at(23, 50), 'sleepy'],
+    ['00:40 30분 지남 → 폰 보며 졸기', at(0, 40, 2), 'tired'],
+    ['01:20 70분 지남 → 화남', at(1, 20, 2), 'angry'],
+    ['03:30 잠이 많이 부족 → 화남', at(3, 30, 2), 'angry'],
+    ['08:20 이미 늦음 → 화남', at(8, 20, 2), 'angry'],
+  ])('%s', async (_name, now, mood) => {
+    jest.setSystemTime(now);
+    await render(<MainScreen />);
+    expect(dino(mood)).toBeTruthy();
+  });
+
+  it('보통 화면은 180, VoiceOver에서는 숨김', async () => {
+    await render(<MainScreen />);
+    const root = screen.getByTestId('dino', { includeHiddenElements: true });
+    expect(root.props.style.height).toBe(180);
+    expect(screen.queryByTestId('dino')).toBeNull();
+  });
+});
+
 describe('알람', () => {
   it('맞추면 기록을 남기고 "알람 켜짐 · 오전 7:55" 보조 버튼 + 알람 끄기', async () => {
     set.mockResolvedValue({ ok: true, method: 'iosAlarmKit', fellBack: false, externalIds: ['U1'] });

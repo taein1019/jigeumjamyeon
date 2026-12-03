@@ -101,6 +101,9 @@ export const size = {
   dot: 8,
   /** 온보딩 대표 아이콘 */
   iconHero: 40,
+  /** 메인 화면 아기 공룡 높이 (작은 화면은 줄인다) */
+  dino: 180,
+  dinoCompact: 110,
 } as const;
 
 export const stroke = {
@@ -118,4 +121,18 @@ export const motion = {
   rollMs: 220,
   rollOffset: 10,
   toastMs: 2500,
+  /** 아기 공룡: 숨 쉬기·잠든 숨·꾸벅·부들부들 한 번 왕복, Z 간격, 상태 바뀔 때 겹침 */
+  dinoBreatheMs: 3000,
+  dinoSleepBreatheMs: 4800,
+  dinoNodMs: 2400,
+  dinoShakeMs: 120,
+  dinoZStaggerMs: 1000,
+  dinoFadeMs: 300,
+} as const;
+
+/** 아기 공룡 덧그림 색 — 그림 자체의 색이라 밝은·어두운 화면에서 같다 */
+export const dinoColor = {
+  z: '#C9C3F0',
+  anger: '#E24B4A',
+  glow: '#F5C46B',
 } as const;

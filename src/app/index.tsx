@@ -7,6 +7,7 @@ import {
   AppText,
   Button,
   ContentColumn,
+  Dino,
   HeaderBar,
   Icon,
   IconButton,
@@ -25,6 +26,7 @@ import {
 } from '@/features/departPicker/openDepartPicker';
 import { useReminderSwitch } from '@/features/reminder/useReminderSwitch';
 import { useMainScreen } from '@/hooks/useMainScreen';
+import { dinoMood } from '@/lib/dinoMood';
 import { toHHmm } from '@/lib/sleepCalc';
 import { toneColor } from '@/lib/sleepTone';
 import { useAppStore } from '@/store/useAppStore';
@@ -115,6 +117,14 @@ function MainScreen() {
               </AppText>
               <Icon icon={Pencil} size="small" />
             </Pressable>
+
+            {/* 아기 공룡 — 누울 시간이 다가오면 졸고, 지나면 피곤해하다 화낸다 (VoiceOver에서는 숨김) */}
+            <View style={{ alignItems: 'center' }}>
+              <Dino
+                mood={dinoMood(result.untilBedMin, vm.tone)}
+                height={compact ? t.size.dinoCompact : t.size.dino}
+              />
+            </View>
 
             {/* 히어로 — 하나로 묶어 한 문장으로 읽힌다 */}
             <View

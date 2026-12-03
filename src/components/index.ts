@@ -1,6 +1,7 @@
 export { AppText, type AppTextProps, type Tone } from './AppText';
 export { Button, type ButtonProps } from './Button';
 export { Card, type CardProps } from './Card';
+export { Dino, type DinoProps } from './Dino';
 export { BackButton, ContentColumn, HeaderBar } from './HeaderBar';
 export { Icon, type IconProps } from './Icon';
 export { IconButton, type IconButtonProps } from './IconButton';
