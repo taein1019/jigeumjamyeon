@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import { Dino } from '../Dino';
+import { Dino } from '../dino/Dino';
 
 const hidden = { includeHiddenElements: true };
 
@@ -28,6 +28,18 @@ describe('Dino', () => {
     expect(screen.queryByTestId('dino-z', hidden)).toBeNull();
     await r.rerender(<Dino mood="tired" height={140} />);
     expect(screen.getByTestId('dino-glow', hidden)).toBeTruthy();
+  });
+
+  it('눈 뜬 상태는 눈꺼풀이 두 눈에, 감은 상태(sleepy)는 없음', async () => {
+    const r = await render(<Dino mood="awake" height={140} />);
+    expect(screen.getAllByTestId('dino-lid', hidden)).toHaveLength(2);
+    await r.rerender(<Dino mood="sleepy" height={140} />);
+    expect(screen.queryByTestId('dino-lid', hidden)).toBeNull();
+  });
+
+  it('화난 상태는 머리에서 김이 두 줄기 난다', async () => {
+    await render(<Dino mood="angry" height={140} />);
+    expect(screen.getAllByTestId('dino-steam', hidden)).toHaveLength(2);
   });
 
   it('VoiceOver에서 숨긴다', async () => {

@@ -121,12 +121,7 @@ export const motion = {
   rollMs: 220,
   rollOffset: 10,
   toastMs: 2500,
-  /** 아기 공룡: 숨 쉬기·잠든 숨·꾸벅·부들부들 한 번 왕복, Z 간격, 상태 바뀔 때 겹침 */
-  dinoBreatheMs: 3000,
-  dinoSleepBreatheMs: 4800,
-  dinoNodMs: 2400,
-  dinoShakeMs: 120,
-  dinoZStaggerMs: 1000,
+  /** 아기 공룡 상태가 바뀔 때 겹쳐 바뀌는 시간 (부위별 움직임 표는 components/dino/rig.ts) */
   dinoFadeMs: 300,
 } as const;
 
@@ -135,4 +130,9 @@ export const dinoColor = {
   z: '#C9C3F0',
   anger: '#E24B4A',
   glow: '#F5C46B',
+  /** 눈꺼풀(피부색)과 감은 눈 선 */
+  lid: '#97D4A9',
+  lash: '#24302A',
+  /** 화날 때 머리에서 나는 김 (어두운 화면) */
+  steam: '#EEF0F7',
 } as const;
