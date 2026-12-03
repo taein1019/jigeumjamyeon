@@ -12,6 +12,8 @@
       "bundleIdentifier": "com.taeincompany.jigeumjamyeon",
       "supportsTablet": false,
       "infoPlist": {
+        "CFBundleDevelopmentRegion": "ko",
+        "CFBundleAllowMixedLocalizations": true,
         "NSAlarmKitUsageDescription": "나가야 하는 시간에 맞춰 기상 알람을 울리려면 알람 권한이 필요해요.",
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -28,6 +30,9 @@
         "com.android.alarm.permission.SET_ALARM"
       ],
       "predictiveBackGestureEnabled": false
+    },
+    "locales": {
+      "ko": "./locales/ko.json"
     },
     "plugins": [
       "expo-router",

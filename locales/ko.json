@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "지금 자면",
+    "NSAlarmKitUsageDescription": "나가야 하는 시간에 맞춰 기상 알람을 울리려면 알람 권한이 필요해요."
+  }
+}
