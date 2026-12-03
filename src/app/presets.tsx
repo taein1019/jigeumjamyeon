@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react-native';
 import { Alert, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Button } from '@/components';
+import { AppText, Button, ContentColumn } from '@/components';
 import { PresetRow } from '@/features/presets/PresetRow';
 import { hhmmToDate } from '@/lib/sleepCalc';
 import { formatClock, formatClockA11y, formatDuration } from '@/lib/timeFormat';
@@ -33,34 +33,38 @@ export default function PresetsSheet() {
     // 시트 안에는 내용 뷰가 하나만 있어야 레이아웃이 맞다 (평탄화되지 않게 collapsable=false)
     <View collapsable={false} style={{ flex: 1, backgroundColor: t.color.surface }}>
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: t.space.lg, paddingTop: t.space.xl, gap: t.space.sm }}
+        contentContainerStyle={{ paddingHorizontal: t.space.lg, paddingTop: t.space.xl }}
       >
-        <AppText variant="title" accessibilityRole="header" style={{ marginBottom: t.space.sm }}>
-          루틴 바꾸기
-        </AppText>
-        {[...presets]
-          .sort((a, b) => a.sortOrder - b.sortOrder)
-          .map((p) => {
-            const depart = hhmmToDate(p.defaultDepartTime);
-            const total = formatDuration(presetTotalMin(p));
-            return (
-              <PresetRow
-                key={p.id}
-                testID={`preset-${p.id}`}
-                name={p.name}
-                summary={`준비 ${total} · ${formatClock(depart, { use24h })} 출발`}
-                summaryA11y={`준비 ${total}, ${formatClockA11y(depart)} 출발`}
-                active={p.id === activeId}
-                canDelete={presets.length > 1}
-                onSelect={() => {
-                  store().selectPreset(p.id);
-                  router.back();
-                }}
-                onDuplicate={() => store().duplicatePreset(p.id)}
-                onDelete={() => confirmDelete(p.id, p.name)}
-              />
-            );
-          })}
+        <ContentColumn>
+          <View style={{ gap: t.space.sm }}>
+            <AppText variant="title" accessibilityRole="header" style={{ marginBottom: t.space.sm }}>
+              루틴 바꾸기
+            </AppText>
+            {[...presets]
+              .sort((a, b) => a.sortOrder - b.sortOrder)
+              .map((p) => {
+                const depart = hhmmToDate(p.defaultDepartTime);
+                const total = formatDuration(presetTotalMin(p));
+                return (
+                  <PresetRow
+                    key={p.id}
+                    testID={`preset-${p.id}`}
+                    name={p.name}
+                    summary={`준비 ${total} · ${formatClock(depart, { use24h })} 출발`}
+                    summaryA11y={`준비 ${total}, ${formatClockA11y(depart)} 출발`}
+                    active={p.id === activeId}
+                    canDelete={presets.length > 1}
+                    onSelect={() => {
+                      store().selectPreset(p.id);
+                      router.back();
+                    }}
+                    onDuplicate={() => store().duplicatePreset(p.id)}
+                    onDelete={() => confirmDelete(p.id, p.name)}
+                  />
+                );
+              })}
+          </View>
+        </ContentColumn>
       </ScrollView>
 
       <View
@@ -69,18 +73,19 @@ export default function PresetsSheet() {
           paddingHorizontal: t.space.lg,
           paddingTop: t.space.md,
           paddingBottom: Math.max(insets.bottom, t.space.lg),
-          gap: t.space.sm,
         }}
       >
-        <Button
-          variant="secondary"
-          icon={Plus}
-          label="새 루틴 만들기"
-          onPress={() => {
-            store().createPreset();
-            router.back();
-          }}
-        />
+        <ContentColumn>
+          <Button
+            variant="secondary"
+            icon={Plus}
+            label="새 루틴 만들기"
+            onPress={() => {
+              store().createPreset();
+              router.back();
+            }}
+          />
+        </ContentColumn>
       </View>
     </View>
   );

@@ -3,7 +3,7 @@ import { Check } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Icon } from '@/components';
+import { AppText, ContentColumn, Icon } from '@/components';
 import { targetSleepOptions } from '@/lib/sleepGuide';
 import { formatDuration } from '@/lib/timeFormat';
 import { useAppStore } from '@/store/useAppStore';
@@ -37,6 +37,7 @@ export default function TargetSleepSheet() {
         paddingBottom: Math.max(insets.bottom, t.space.lg),
       }}
     >
+      <ContentColumn>
         <View style={{ gap: t.space.xs, marginBottom: t.space.sm }}>
           <AppText variant="title" accessibilityRole="header">
             얼마나 잘까요?
@@ -83,6 +84,7 @@ export default function TargetSleepSheet() {
             );
           })}
         </View>
+      </ContentColumn>
     </View>
   );
 }

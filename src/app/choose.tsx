@@ -3,7 +3,7 @@ import { Check } from 'lucide-react-native';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Icon } from '@/components';
+import { AppText, ContentColumn, Icon } from '@/components';
 import { CHOICE_TITLE, currentValue, optionsFor, type ChoiceField } from '@/features/settings/options';
 import { useAppStore } from '@/store/useAppStore';
 import type { AlarmMethod, BedtimeReminderMin, ThemeMode } from '@/store/types';
@@ -38,47 +38,49 @@ export default function ChooseSheet() {
           paddingBottom: Math.max(insets.bottom, t.space.lg),
         }}
       >
-        <AppText variant="title" accessibilityRole="header" style={{ marginBottom: t.space.sm }}>
-          {CHOICE_TITLE[field]}
-        </AppText>
-        <View accessibilityRole="radiogroup" accessibilityLabel={CHOICE_TITLE[field]}>
-          {optionsFor(field, Platform.OS).map((o, i, all) => {
-            const isSelected = o.value === selected;
-            return (
-              <Pressable
-                key={String(o.value)}
-                testID={`choice-${o.value}`}
-                accessibilityRole="radio"
-                accessibilityLabel={o.label}
-                accessibilityHint={o.hint}
-                accessibilityState={{ checked: isSelected }}
-                onPress={() => pick(o.value)}
-                style={({ pressed }) => ({
-                  minHeight: t.size.rowHeight,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: t.space.md,
-                  paddingVertical: t.space.sm,
-                  borderBottomWidth: i < all.length - 1 ? t.stroke.hairline : 0,
-                  borderBottomColor: t.color.line,
-                  opacity: pressed ? t.opacity.pressed : 1,
-                })}
-              >
-                <View style={{ flex: 1 }}>
-                  <AppText variant="body" tone={isSelected ? 'accent' : 'text'}>
-                    {o.label}
-                  </AppText>
-                  {o.hint ? (
-                    <AppText variant="caption" tone="muted">
-                      {o.hint}
+        <ContentColumn>
+          <AppText variant="title" accessibilityRole="header" style={{ marginBottom: t.space.sm }}>
+            {CHOICE_TITLE[field]}
+          </AppText>
+          <View accessibilityRole="radiogroup" accessibilityLabel={CHOICE_TITLE[field]}>
+            {optionsFor(field, Platform.OS).map((o, i, all) => {
+              const isSelected = o.value === selected;
+              return (
+                <Pressable
+                  key={String(o.value)}
+                  testID={`choice-${o.value}`}
+                  accessibilityRole="radio"
+                  accessibilityLabel={o.label}
+                  accessibilityHint={o.hint}
+                  accessibilityState={{ checked: isSelected }}
+                  onPress={() => pick(o.value)}
+                  style={({ pressed }) => ({
+                    minHeight: t.size.rowHeight,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: t.space.md,
+                    paddingVertical: t.space.sm,
+                    borderBottomWidth: i < all.length - 1 ? t.stroke.hairline : 0,
+                    borderBottomColor: t.color.line,
+                    opacity: pressed ? t.opacity.pressed : 1,
+                  })}
+                >
+                  <View style={{ flex: 1 }}>
+                    <AppText variant="body" tone={isSelected ? 'accent' : 'text'}>
+                      {o.label}
                     </AppText>
-                  ) : null}
-                </View>
-                {isSelected ? <Icon icon={Check} tone="accent" size="small" /> : null}
-              </Pressable>
-            );
-          })}
-        </View>
+                    {o.hint ? (
+                      <AppText variant="caption" tone="muted">
+                        {o.hint}
+                      </AppText>
+                    ) : null}
+                  </View>
+                  {isSelected ? <Icon icon={Check} tone="accent" size="small" /> : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </ContentColumn>
       </ScrollView>
     </View>
   );
