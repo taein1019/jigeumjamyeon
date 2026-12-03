@@ -58,13 +58,13 @@ App Store Connect → 지금 자면 → **iOS 앱 1.0 준비 중** 화면에 아
 알람,기상,수면,취침,잠,출근,등교,아침,루틴,준비시간,수면시간,기상시간,수면주기,모닝콜,잠자리,늦잠,지각
 ```
 
-**지원 URL:** 도움말 Notion 페이지 링크
+**지원 URL:** https://honey-stocking-d93.notion.site/42b66a0b58c581a594ceefd109d225ec
 **마케팅 URL:** 비워 둬도 돼요
 **저작권:** `2026 태인컴퍼니`
 
 ## 2. 앱 정보 탭
 - **카테고리:** 주 카테고리 **라이프스타일**, 보조 카테고리 **건강 및 피트니스**
-- **개인정보처리방침 URL:** 개인정보처리방침 Notion 페이지 링크
+- **개인정보처리방침 URL:** https://honey-stocking-d93.notion.site/42b66a0b58c58133bfc3c9c9a1f89ccc
 - **연령 등급:** 설문 항목에 모두 "없음/아니요"로 답하면 **4+**
 - **콘텐츠 권한:** 제3자 콘텐츠 없음
 
@@ -96,8 +96,10 @@ How to test:
 The sleep information is general guidance only and does not diagnose or treat any condition.
 ```
 
-## 7. 스크린샷 (6.9인치, 1320×2868)
-`docs/app-store/screenshots/` 폴더의 PNG 6장을 순서대로 올려요 (2번이 아기 공룡 소개). 6.9인치 칸에만 올리면 작은 화면용은 자동으로 줄여서 쓰여요.
+## 7. 스크린샷
+PNG 6장을 순서대로 올려요 (2번이 아기 공룡 소개).
+- **Dynamic Island 지원 iPhone (중형 디스플레이)** 칸: `docs/app-store/screenshots/6.3인치/` (1206×2622). 이 칸은 1320×2868을 받지 않아요.
+- 6.9인치 칸이 따로 보이면: `docs/app-store/screenshots/` (1320×2868)
 
 ## 8. 제출
 오른쪽 위 **심사에 추가** → **심사에 제출**. 보통 1~3일 안에 결과 메일이 와요.

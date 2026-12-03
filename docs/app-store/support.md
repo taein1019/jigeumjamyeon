@@ -24,4 +24,4 @@ iPhone **설정 → 지금 자면**에서 알람과 알림 권한이 켜져 있�
 
 - 이메일: taein.biz@gmail.com
 
-[개인정보처리방침 보기]([개인정보처리방침 Notion 링크])
+[개인정보처리방침 보기](https://honey-stocking-d93.notion.site/42b66a0b58c58133bfc3c9c9a1f89ccc)
