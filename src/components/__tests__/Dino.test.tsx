@@ -5,6 +5,14 @@ import { Dino } from '../dino/Dino';
 
 const hidden = { includeHiddenElements: true };
 
+// 동작 줄이기 켜짐 여부를 테스트마다 바꾼다 (나머지 reanimated는 그대로)
+let mockReduce = false;
+jest.mock('react-native-reanimated', () =>
+  Object.create(jest.requireActual('react-native-reanimated'), {
+    useReducedMotion: { value: () => mockReduce },
+  }),
+);
+
 describe('Dino', () => {
   it('상태에 맞는 그림을 보여준다', async () => {
     await render(<Dino mood="sleepy" height={140} />);
@@ -40,6 +48,26 @@ describe('Dino', () => {
   it('화난 상태는 머리에서 김이 두 줄기 난다', async () => {
     await render(<Dino mood="angry" height={140} />);
     expect(screen.getAllByTestId('dino-steam', hidden)).toHaveLength(2);
+  });
+
+  it('breathing은 Z 없이, asleep은 Z 3개와 함께 그려진다 (둘 다 눈 감은 그림)', async () => {
+    const r = await render(<Dino mood="breathing" height={180} />);
+    expect(screen.getByTestId('dino-breathing', hidden)).toBeTruthy();
+    expect(screen.queryByTestId('dino-z', hidden)).toBeNull();
+    expect(screen.queryByTestId('dino-lid', hidden)).toBeNull();
+    await r.rerender(<Dino mood="asleep" height={180} />);
+    expect(screen.getByTestId('dino-asleep', hidden)).toBeTruthy();
+    expect(screen.getAllByTestId('dino-z', hidden)).toHaveLength(3);
+  });
+
+  it('breathing·asleep도 동작 줄이기에서 그려진다', async () => {
+    mockReduce = true;
+    const r = await render(<Dino mood="breathing" height={180} />);
+    expect(screen.getByTestId('dino-breathing', hidden)).toBeTruthy();
+    await r.rerender(<Dino mood="asleep" height={180} />);
+    expect(screen.getByTestId('dino-asleep', hidden)).toBeTruthy();
+    expect(screen.getAllByTestId('dino-z', hidden)).toHaveLength(3);
+    mockReduce = false;
   });
 
   it('VoiceOver에서 숨긴다', async () => {

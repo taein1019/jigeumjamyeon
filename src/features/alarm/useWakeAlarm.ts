@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Linking } from 'react-native';
+import { AccessibilityInfo, Alert, Linking } from 'react-native';
 
 import { useToast } from '@/components';
 import { getAlarmState } from '@/lib/alarmState';
@@ -27,17 +27,31 @@ export function showPermissionGuide(): void {
   ]);
 }
 
+export interface WakeAlarmOptions {
+  /**
+   * 토스트를 띄우지 않고 스크린리더에만 같은 문장을 읽어준다.
+   * 잠들기 화면처럼 늘 어두운 화면에서 테마색(라이트면 흰색) 토스트가 밝게 뜨지 않게.
+   */
+  quiet?: boolean;
+}
+
 /**
  * 메인 주 버튼: none(깨워주세요) / set(알람 켜짐 · 시각) / stale(다시 맞추기)
  * 맞추면 기록을 남기고 "오전 7:55에 깨워드릴게요" 토스트.
  */
-export function useWakeAlarm(result: CalcResult, now: Date, prepTotalMin: number) {
+export function useWakeAlarm(
+  result: CalcResult,
+  now: Date,
+  prepTotalMin: number,
+  { quiet = false }: WakeAlarmOptions = {},
+) {
   const method = useAppStore((s) => s.settings.alarmMethod);
   const use24h = useAppStore((s) => s.settings.use24h);
   const logs = useAppStore((s) => s.alarmLogs);
   const addAlarmLog = useAppStore((s) => s.addAlarmLog);
   const cancelAlarmLog = useAppStore((s) => s.cancelAlarmLog);
-  const toast = useToast();
+  const showToast = useToast();
+  const toast = quiet ? (message: string) => AccessibilityInfo.announceForAccessibility(message) : showToast;
   const [busy, setBusy] = useState(false);
 
   const wakeText = formatClock(result.wakeAt, { use24h });

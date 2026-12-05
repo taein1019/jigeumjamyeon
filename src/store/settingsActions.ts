@@ -1,10 +1,19 @@
 /** 설정 변경 — 순수 함수 (state → 새 state). */
 import { TARGET_SLEEP_MAX, TARGET_SLEEP_MIN, TARGET_SLEEP_STEP } from './defaults';
-import type { AlarmMethod, BedtimeReminderMin, PersistedState, Settings, ThemeMode } from './types';
+import type {
+  AlarmMethod,
+  BedtimeReminderMin,
+  PersistedState,
+  Settings,
+  SleepSoundChoice,
+  SleepTimerMin,
+  ThemeMode,
+} from './types';
 
 export const FALL_ASLEEP_MAX = 60;
 export const FALL_ASLEEP_STEP = 5;
 export const BEDTIME_REMINDER_OPTIONS: BedtimeReminderMin[] = [0, 10, 30];
+export const SLEEP_TIMER_OPTIONS: SleepTimerMin[] = [15, 30, 60];
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(v)));
 
@@ -35,6 +44,15 @@ export const setAlarmMethod = (state: PersistedState, method: AlarmMethod) => pa
 export function setBedtimeReminder(state: PersistedState, minutes: BedtimeReminderMin): PersistedState {
   if (!BEDTIME_REMINDER_OPTIONS.includes(minutes)) return state;
   return patch(state, { bedtimeReminderMin: minutes });
+}
+
+/** 잠들기 모드 소리 (끄기 포함) */
+export const setSleepSound = (state: PersistedState, choice: SleepSoundChoice) => patch(state, { sleepSound: choice });
+
+/** 잠들기 모드 타이머 (15 / 30 / 60분) */
+export function setSleepTimer(state: PersistedState, minutes: SleepTimerMin): PersistedState {
+  if (!SLEEP_TIMER_OPTIONS.includes(minutes)) return state;
+  return patch(state, { sleepTimerMin: minutes });
 }
 
 /** 메인의 취침 알림 스위치 */

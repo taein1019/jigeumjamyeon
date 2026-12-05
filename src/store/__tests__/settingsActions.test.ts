@@ -9,6 +9,8 @@ import {
   setCycleMode,
   setDefaultTargetSleep,
   setFallAsleep,
+  setSleepSound,
+  setSleepTimer,
   setThemeMode,
   setUse24h,
 } from '../settingsActions';
@@ -76,5 +78,19 @@ describe('온보딩', () => {
     const done = completeOnboarding(fresh());
     expect(done.settings.onboardingDone).toBe(true);
     expect(resetOnboarding(done).settings.onboardingDone).toBe(false);
+  });
+});
+
+describe('잠 소리·타이머', () => {
+  it('소리를 고르거나 끌 수 있다', () => {
+    const s = fresh();
+    expect(setSleepSound(s, 'off').settings.sleepSound).toBe('off');
+    expect(setSleepSound(s, 'waves').settings.sleepSound).toBe('waves');
+  });
+
+  it('타이머는 15·30·60분 중에서만 바뀐다', () => {
+    const s = fresh();
+    expect(setSleepTimer(s, 60).settings.sleepTimerMin).toBe(60);
+    expect(setSleepTimer(s, 45 as any)).toBe(s);
   });
 });

@@ -26,6 +26,12 @@ export type ThemeMode = 'dark' | 'light' | 'system';
 /** 잠자리 알림 시간: 자야 할 시각 정각 / 10분 전 / 30분 전 */
 export type BedtimeReminderMin = 0 | 10 | 30;
 
+/** 잠들기 모드 소리: 빗소리 / 파도 / 귀뚜라미 / 브라운 노이즈, 또는 끔 */
+export type SleepSoundId = 'rain' | 'waves' | 'crickets' | 'brown';
+export type SleepSoundChoice = SleepSoundId | 'off';
+/** 잠들기 모드 타이머(분) */
+export type SleepTimerMin = 15 | 30 | 60;
+
 export interface Settings {
   activePresetId: string;
   fallAsleepMin: number;
@@ -39,6 +45,8 @@ export interface Settings {
   themeMode: ThemeMode;
   alarmMethod: AlarmMethod;
   onboardingDone: boolean;
+  sleepSound: SleepSoundChoice;
+  sleepTimerMin: SleepTimerMin;
 }
 
 export interface AlarmLog {
@@ -60,7 +68,7 @@ export interface LastInput {
 }
 
 export interface PersistedState {
-  schemaVersion: 2;
+  schemaVersion: 3;
   presets: Preset[];
   settings: Settings;
   lastInput: LastInput;

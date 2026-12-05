@@ -18,6 +18,8 @@ import type {
   HHmm,
   PersistedState,
   PrepItem,
+  SleepSoundChoice,
+  SleepTimerMin,
   ThemeMode,
 } from './types';
 
@@ -51,6 +53,8 @@ interface AppActions {
   setBedtimeReminderOn: (on: boolean) => void;
   setThemeMode: (mode: ThemeMode) => void;
   setAlarmMethod: (method: AlarmMethod) => void;
+  setSleepSound: (choice: SleepSoundChoice) => void;
+  setSleepTimer: (minutes: SleepTimerMin) => void;
   completeOnboarding: () => void;
   resetOnboarding: () => void;
 
@@ -104,6 +108,8 @@ export const useAppStore = create<AppState>()(
       setBedtimeReminderOn: (on) => set((s) => settings.setBedtimeReminderOn(s, on)),
       setThemeMode: (mode) => set((s) => settings.setThemeMode(s, mode)),
       setAlarmMethod: (method) => set((s) => settings.setAlarmMethod(s, method)),
+      setSleepSound: (choice) => set((s) => settings.setSleepSound(s, choice)),
+      setSleepTimer: (minutes) => set((s) => settings.setSleepTimer(s, minutes)),
       completeOnboarding: () => set((s) => settings.completeOnboarding(s)),
       resetOnboarding: () => set((s) => settings.resetOnboarding(s)),
 

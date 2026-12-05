@@ -114,6 +114,10 @@ export const stroke = {
 export const opacity = {
   pressed: 0.8,
   disabled: 0.4,
+  /** 잠들기 화면에서 숨쉬기가 끝나 "잘 자요"가 나온 뒤 위쪽 내용을 더 어둡게 (아래 버튼 줄은 제외) */
+  sleepDim: 0.45,
+  /** 잠들기 화면의 공룡 — 늘 낮은 밝기. 잘 자요 뒤엔 sleepDim과 곱해져도(0.27) 희미하게 보인다 */
+  sleepDino: 0.6,
 } as const;
 
 /** 동작 줄이기 설정이 켜지면 슬라이드·롤링은 생략한다. */
@@ -135,4 +139,18 @@ export const dinoColor = {
   lash: '#24302A',
   /** 화날 때 머리에서 나는 김 (어두운 화면) */
   steam: '#EEF0F7',
+} as const;
+
+/**
+ * 잠들기 화면 색 — 밤에 누워서 보는 화면이라 테마와 상관없이 늘 거의 검정 바탕에 어두운 회색 글자.
+ * 글자·강조색은 bg·surface 위에서 4.5:1을 넘긴다(tokens.test.ts).
+ */
+export const sleepColor = {
+  bg: '#05060B',
+  /** 칩·버튼 바탕 */
+  surface: '#10131F',
+  text: '#8E93AA',
+  muted: '#7A7F96',
+  /** 선택된 칩·한 번 더 — 낮춘 달빛 노랑 */
+  accent: '#A88A5A',
 } as const;

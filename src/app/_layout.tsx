@@ -51,6 +51,8 @@ function ThemedStack() {
         <Stack.Screen name="target-sleep" options={{ ...sheet, sheetAllowedDetents: 'fitToContents' }} />
         <Stack.Screen name="choose" options={{ ...sheet, sheetAllowedDetents: PRESETS_DETENTS }} />
         <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
+        {/* 잠들기 모드 — 어두운 전체 화면이 페이드로 열리고, 그만하기·뒤로 가기로만 닫는다 */}
+        <Stack.Screen name="sleep" options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }} />
         {/* 일반 화면은 카드로 명시 (아래에 시트가 있어도 모달로 바뀌지 않게) */}
         <Stack.Screen name="routine" options={{ presentation: 'card' }} />
         <Stack.Screen name="settings" options={{ presentation: 'card' }} />

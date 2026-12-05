@@ -68,7 +68,10 @@ const breathe = (ms: number, sx: number, sy: number): Track<'sx' | 'sy'> => ({
   v: { sx: [1, sx, 1], sy: [1, sy, 1] },
 });
 
-export const RIGS: Record<DinoMood, Rig> = {
+/** 메인 화면의 상태 + 잠들기 화면 전용 자세 */
+export type DinoPose = DinoMood | 'breathing' | 'asleep';
+
+export const RIGS: Record<DinoPose, Rig> = {
   // 팔 흔들어 인사, 고개 갸웃, 꼬리 살랑, 눈 깜빡, 가끔 폴짝
   awake: {
     images: {
@@ -116,6 +119,34 @@ export const RIGS: Record<DinoMood, Rig> = {
     eyes: [],
     body: breathe(4800, 0.985, 1.035),
     head: { ms: 4800, t: [0, 0.45, 0.58, 0.68, 0.8, 1], v: { r: [0, 6, 7, -1.5, 0.5, 0] } },
+    tail: swing(4800, -3, 4),
+  },
+  // 잠들기 화면: 호흡 안내에 맞춘 숨. 4초 부풀고 6초 줄어든다(10초 주기). 머리·꼬리는 거의 가만히, Z 없음
+  breathing: {
+    images: {
+      under: require('../../../assets/dino/sleepy/under.png'),
+      tail: require('../../../assets/dino/sleepy/tail.png'),
+      base: require('../../../assets/dino/sleepy/base.png'),
+      head: require('../../../assets/dino/sleepy/head.png'),
+    },
+    pivot: { head: [250, 296], tail: [168, 378] },
+    eyes: [],
+    body: { ms: 10000, t: [0, 0.4, 1], v: { sx: [0.97, 1.03, 0.97], sy: [0.96, 1.05, 0.96] } },
+    head: swing(10000, -1, 1),
+    tail: swing(10000, -1, 1),
+  },
+  // 잠들기 화면: 숨쉬기가 끝난 뒤. sleepy의 느린 숨에 머리는 가만히, Z는 덧그림
+  asleep: {
+    images: {
+      under: require('../../../assets/dino/sleepy/under.png'),
+      tail: require('../../../assets/dino/sleepy/tail.png'),
+      base: require('../../../assets/dino/sleepy/base.png'),
+      head: require('../../../assets/dino/sleepy/head.png'),
+    },
+    pivot: { head: [250, 296], tail: [168, 378] },
+    eyes: [],
+    body: breathe(4800, 0.985, 1.035),
+    head: { ms: 4800, t: [0, 1], v: { r: [0, 0] } },
     tail: swing(4800, -3, 4),
   },
   // 엎드린 채 꾸벅 → 번쩍. 눈꺼풀이 같이 내려왔다 떠진다 (폰 불빛은 덧그림)

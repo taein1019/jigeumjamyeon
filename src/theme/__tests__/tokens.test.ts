@@ -1,5 +1,5 @@
 import { contrastRatio } from '../contrast';
-import { colors, type ThemeName } from '../tokens';
+import { colors, opacity, sleepColor, type ThemeName } from '../tokens';
 
 const AA_TEXT = 4.5;
 const AA_LARGE = 3; // 24px 이상 또는 18.66px 굵은 글씨 (상태 색 숫자)
@@ -37,5 +37,28 @@ describe.each<ThemeName>(['dark', 'light'])('%s 토큰 대비', (name) => {
 
   it('주 버튼 배경(accent) / bg 구분 ≥ 3:1', () => {
     expect(contrastRatio(c.accent, c.bg)).toBeGreaterThanOrEqual(AA_LARGE);
+  });
+});
+
+describe('잠들기 화면 토큰 대비 (테마와 무관)', () => {
+  it.each([
+    ['text', 'bg'],
+    ['text', 'surface'],
+    ['muted', 'bg'],
+    ['muted', 'surface'],
+    ['accent', 'bg'],
+    ['accent', 'surface'], // 선택된 칩
+  ] as const)('%s / %s ≥ 4.5:1', (fg, bg) => {
+    expect(contrastRatio(sleepColor[fg], sleepColor[bg])).toBeGreaterThanOrEqual(AA_TEXT);
+  });
+});
+
+describe('잠들기 화면 밝기', () => {
+  it('공룡은 숨쉬는 동안 낮은 밝기(0.6 이하)', () => {
+    expect(opacity.sleepDino).toBeLessThanOrEqual(0.6);
+  });
+
+  it('잘 자요 뒤 화면 전체가 한 번 더 어두워져도 공룡이 희미하게 보인다(실제 불투명도 0.25 이상)', () => {
+    expect(opacity.sleepDino * opacity.sleepDim).toBeGreaterThanOrEqual(0.25);
   });
 });

@@ -1,7 +1,19 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { colors, dinoColor, motion, opacity, radius, size, space, stroke, type ColorTokens, type ThemeName } from './tokens';
+import {
+  colors,
+  dinoColor,
+  motion,
+  opacity,
+  radius,
+  size,
+  sleepColor,
+  space,
+  stroke,
+  type ColorTokens,
+  type ThemeName,
+} from './tokens';
 import { maxFontScale, textStyle } from './typography';
 
 export type ThemeMode = ThemeName | 'system';
@@ -10,6 +22,7 @@ export interface Theme {
   name: ThemeName;
   color: ColorTokens;
   dinoColor: typeof dinoColor;
+  sleepColor: typeof sleepColor;
   space: typeof space;
   radius: typeof radius;
   size: typeof size;
@@ -21,7 +34,20 @@ export interface Theme {
 }
 
 export function buildTheme(name: ThemeName): Theme {
-  return { name, color: colors[name], dinoColor, space, radius, size, stroke, opacity, motion, text: textStyle, maxFontScale };
+  return {
+    name,
+    color: colors[name],
+    dinoColor,
+    sleepColor,
+    space,
+    radius,
+    size,
+    stroke,
+    opacity,
+    motion,
+    text: textStyle,
+    maxFontScale,
+  };
 }
 
 const ThemeContext = createContext<Theme>(buildTheme('dark'));

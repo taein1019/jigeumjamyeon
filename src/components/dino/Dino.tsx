@@ -15,14 +15,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
-import type { DinoMood } from '@/lib/dinoMood';
 import { kf } from '@/lib/keyframes';
 import { useTheme } from '@/theme/ThemeProvider';
 
-import { ART_H, ART_W, FEET, OVERLAY, RIGS, type Box, type Point, type Track } from './rig';
+import { ART_H, ART_W, FEET, OVERLAY, RIGS, type Box, type DinoPose, type Point, type Track } from './rig';
 
 export interface DinoProps {
-  mood: DinoMood;
+  mood: DinoPose;
   /** 공룡 높이(pt). 가로는 그림 비율을 따른다 */
   height: number;
   testID?: string;
@@ -69,7 +68,7 @@ function useRotate(p: SharedValue<number>, track: Track<'r'> | undefined) {
 
 const origin = (pt: Point, s: number) => [pt[0] * s, pt[1] * s, 0];
 
-function DinoArt({ mood, s }: { mood: DinoMood; s: number }) {
+function DinoArt({ mood, s }: { mood: DinoPose; s: number }) {
   const t = useTheme();
   const reduce = useReducedMotion();
   const rig = RIGS[mood];
@@ -154,7 +153,7 @@ function DinoArt({ mood, s }: { mood: DinoMood; s: number }) {
           {mood === 'tired' ? <PhoneGlow s={s} reduce={reduce} /> : null}
         </Animated.View>
       </Animated.View>
-      {mood === 'sleepy' ? OVERLAY.z.map((z, i) => <FloatingZ key={i} index={i} s={s} reduce={reduce} />) : null}
+      {mood === 'sleepy' || mood === 'asleep' ? OVERLAY.z.map((z, i) => <FloatingZ key={i} index={i} s={s} reduce={reduce} />) : null}
       {mood === 'angry' ? <AngerMark s={s} reduce={reduce} /> : null}
       {mood === 'angry' ? OVERLAY.steam.map((_, i) => <Steam key={i} index={i} s={s} reduce={reduce} />) : null}
     </Animated.View>

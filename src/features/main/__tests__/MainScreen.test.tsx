@@ -88,6 +88,33 @@ describe('보이는 순서 = 하는 순서', () => {
   });
 });
 
+describe('잘게요', () => {
+  it('잘게요를 누르면 /sleep으로 간다', async () => {
+    await render(<MainScreen />);
+    await fireEvent.press(screen.getByTestId('sleep'));
+    expect(router.push).toHaveBeenCalledWith('/sleep');
+  });
+
+  it('빠르게 두 번 눌러도 /sleep은 한 번만 연다 (플레이어가 둘 생기지 않게)', async () => {
+    await render(<MainScreen />);
+    await fireEvent.press(screen.getByTestId('sleep'));
+    await fireEvent.press(screen.getByTestId('sleep'));
+    expect(router.push).toHaveBeenCalledTimes(1);
+
+    // 잠시 뒤(잠들기 화면에서 돌아온 뒤)에는 다시 열 수 있다
+    jest.advanceTimersByTime(1000);
+    await fireEvent.press(screen.getByTestId('sleep'));
+    expect(router.push).toHaveBeenCalledTimes(2);
+  });
+
+  it('늦음(late) 상태에서는 잘게요가 없다', async () => {
+    jest.setSystemTime(at(8, 20, 2));
+    await render(<MainScreen />);
+    expect(screen.queryByTestId('sleep')).toBeNull();
+    expect(screen.queryByText('잘게요')).toBeNull();
+  });
+});
+
 describe('일어날 시간을 직접 정했을 때', () => {
   it('정한 시각으로 계산하고, 준비하고 남는 시간 + 자동으로 되돌리기', async () => {
     useAppStore.getState().setWakeTime('07:30');

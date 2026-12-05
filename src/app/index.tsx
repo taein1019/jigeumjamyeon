@@ -1,5 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { Check, Pencil, Settings } from 'lucide-react-native';
+import { useRef } from 'react';
 import { Alert, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -34,6 +35,8 @@ import { useTheme } from '@/theme/ThemeProvider';
 
 /** 이 높이보다 작은 화면(iPhone SE 등)은 여백·줄 높이를 줄인다 */
 const COMPACT_BELOW_HEIGHT = 740;
+/** 잘게요를 누른 뒤 이 시간 안의 다시 누름은 무시한다 (빠른 두 번 누름에 잠들기 화면·잠 소리가 둘 생기지 않게) */
+const SLEEP_PUSH_LOCK_MS = 1000;
 
 /** 첫 실행이면 온보딩으로, 아니면 바로 결과 화면 */
 export default function MainRoute() {
@@ -59,6 +62,14 @@ function MainScreen() {
   const setWakeTime = useAppStore((s) => s.setWakeTime);
   const late = vm.tone === 'late';
   const color = toneColor(vm.tone);
+  const lastSleepPush = useRef(0);
+
+  const openSleep = () => {
+    const now = Date.now();
+    if (now - lastSleepPush.current < SLEEP_PUSH_LOCK_MS) return;
+    lastSleepPush.current = now;
+    router.push('/sleep');
+  };
 
   const openPicker = (fine: boolean) =>
     openDepartPicker({ departTime: lastInput.departTime, use24h: settings.use24h, fine, onChange: setDepartTime });
@@ -270,6 +281,16 @@ function MainScreen() {
                 onPress={permission === 'denied' ? showPermissionGuide : alarm.set}
               />
             )}
+
+            {!late ? (
+              <Button
+                testID="sleep"
+                variant="text"
+                label="잘게요"
+                accessibilityHint="공룡과 숨쉬고 잠 소리를 틀어요"
+                onPress={openSleep}
+              />
+            ) : null}
           </View>
         </ContentColumn>
       </SafeAreaView>
