@@ -203,7 +203,7 @@ describe('알람 줄', () => {
       createdAt: at(21, 0).toISOString(),
       method: 'iosAlarmKit',
     });
-    useAppStore.getState().setDepartTime('09:15');
+    useAppStore.getState().setNightDepart('09:15');
     await render(<SleepScreen />);
     expect(screen.getByText('알람을 다시 맞춰야 해요')).toBeTruthy();
     // 다시 맞추기 전에는 소리 끝을 당기지 않는다 (맞춰 둔 알람만 본다)
@@ -271,5 +271,23 @@ describe('닫기', () => {
     });
     expect(handled).toBe(true);
     expect(router.back).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('쉬는 날', () => {
+  it('기상 시각·알람 줄이 없고, 맞춰 둔 알람 기록이 있어도 소리 상한이 없다', async () => {
+    jest.setSystemTime(at(22, 0, 5)); // 토 밤 → 일요일은 쉬는 날
+    useAppStore.getState().setWeekday(0, null);
+    useAppStore.getState().addAlarmLog({
+      id: 'x',
+      wakeAt: at(7, 55, 6).toISOString(),
+      createdAt: at(21, 0, 5).toISOString(),
+      method: 'iosAlarmKit',
+    });
+    await render(<SleepScreen />);
+    expect(screen.queryByTestId('sleep-alarm')).toBeNull();
+    expect(screen.queryByText(/깨워 드려요|알람이 아직 없어요|알람을 다시 맞춰야 해요/)).toBeNull();
+    expect(screen.getByText('잠들기 모드')).toBeTruthy();
+    expect(sound).toHaveBeenLastCalledWith(expect.objectContaining({ alarmAt: null }));
   });
 });

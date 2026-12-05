@@ -37,7 +37,12 @@ export async function syncBedtimeReminder(plan: ReminderPlan | null): Promise<Sy
   await ensureAndroidChannel();
   await scheduleNotificationAsync({
     identifier: BEDTIME_ID,
-    content: { title: plan.title, body: plan.body, sound: true },
+    content: {
+      title: plan.title,
+      body: plan.body,
+      sound: true,
+      data: { url: '/sleep', wakeAt: plan.wakeAt.toISOString() },
+    },
     trigger: { type: SchedulableTriggerInputTypes.DATE, date: plan.fireAt, channelId: REMINDER_CHANNEL_ID },
   });
   return 'scheduled';

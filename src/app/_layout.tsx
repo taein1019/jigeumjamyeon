@@ -8,6 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ToastProvider } from '@/components';
 import { installForegroundHandler } from '@/features/reminder/scheduler';
+import { useBedtimeTap } from '@/features/reminder/useBedtimeTap';
 import { useBedtimeReminderSync } from '@/features/reminder/useBedtimeReminder';
 import { useAppStore, useStoreHydrated } from '@/store/useAppStore';
 import { fontAssets } from '@/theme/fonts';
@@ -48,6 +49,7 @@ function ThemedStack() {
       >
         <Stack.Screen name="depart-time" options={{ ...sheet, sheetAllowedDetents: 'fitToContents' }} />
         <Stack.Screen name="presets" options={{ ...sheet, sheetAllowedDetents: PRESETS_DETENTS }} />
+        <Stack.Screen name="night-routine" options={{ ...sheet, sheetAllowedDetents: PRESETS_DETENTS }} />
         <Stack.Screen name="target-sleep" options={{ ...sheet, sheetAllowedDetents: 'fitToContents' }} />
         <Stack.Screen name="choose" options={{ ...sheet, sheetAllowedDetents: PRESETS_DETENTS }} />
         <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
@@ -63,6 +65,7 @@ function ThemedStack() {
 }
 
 export default function RootLayout() {
+  useBedtimeTap();
   const [fontsLoaded] = useFonts(fontAssets);
   const hydrated = useStoreHydrated();
   const themeMode = useAppStore((s) => s.settings.themeMode);

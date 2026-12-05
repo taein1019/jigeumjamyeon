@@ -10,6 +10,8 @@ export interface ReminderPlan {
   fireAt: Date;
   title: string;
   body: string;
+  /** 알림을 눌렀을 때 아직 아침 전인지 가리는 기상 시각 */
+  wakeAt: Date;
   /** 같은 키면 다시 예약할 필요가 없다 */
   key: string;
 }
@@ -35,5 +37,5 @@ export function planBedtimeReminder({ now, result, fallAsleepMin, reminderMin }:
   const title = reminderMin === 0 ? '지금 누울 시간이에요' : `${reminderMin}분 뒤에 누우면 딱 좋아요`;
   const body = `지금 자면 ${formatDuration(sleepMin)} 잘 수 있어요`;
 
-  return { fireAt, title, body, key: `${fireAt.getTime()}|${title}|${body}` };
+  return { fireAt, title, body, wakeAt: result.wakeAt, key: `${fireAt.getTime()}|${title}|${body}` };
 }

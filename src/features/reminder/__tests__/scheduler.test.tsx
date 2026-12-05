@@ -21,6 +21,7 @@ const plan = {
   fireAt: new Date(2026, 11, 2, 0, 0),
   title: '10분 뒤 잘 시간이에요',
   body: '지금 자면 7시간 40분 잘 수 있어요 · 오전 7:55 기상',
+  wakeAt: new Date(2026, 11, 2, 7, 55),
   key: 'k',
 };
 
@@ -44,7 +45,12 @@ it('기존 예약을 지우고 같은 ID로 한 번만 예약한다', async () =
   expect(cancelScheduledNotificationAsync).toHaveBeenCalledWith(BEDTIME_ID);
   expect(scheduleNotificationAsync).toHaveBeenCalledWith({
     identifier: BEDTIME_ID,
-    content: { title: plan.title, body: plan.body, sound: true },
+    content: {
+      title: plan.title,
+      body: plan.body,
+      sound: true,
+      data: { url: '/sleep', wakeAt: plan.wakeAt.toISOString() },
+    },
     trigger: { type: 'date', date: plan.fireAt, channelId: 'reminders' },
   });
 });

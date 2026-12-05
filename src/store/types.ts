@@ -13,7 +13,7 @@ export interface PrepItem {
 export interface Preset {
   id: string;
   name: string;
-  /** 프리셋을 고르면 메인 출발 시간이 이 값으로 바뀐다 */
+  /** 이 루틴 요일의 나가는 시간 (그 밤 예외로 덮지 않았을 때) */
   defaultDepartTime: HHmm;
   bufferMin: number;
   items: PrepItem[];
@@ -32,7 +32,17 @@ export type SleepSoundChoice = SleepSoundId | 'off';
 /** 잠들기 모드 타이머(분) */
 export type SleepTimerMin = 15 | 30 | 60;
 
+/** 요일. Date.getDay()와 같다 (0=일 … 6=토) */
+export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+/** 길이 7, 인덱스 = Date.getDay(). 값 = 루틴 id 또는 null(쉬는 날) */
+export type WeekSchedule = (string | null)[];
+/** 그 날짜 하루만 요일표를 덮어쓰는 예외 (date = 로컬 'yyyy-MM-dd') */
+export type NightOverride =
+  | { date: string; kind: 'work'; presetId: string; departTime?: HHmm; wakeTime?: HHmm }
+  | { date: string; kind: 'rest' };
+
 export interface Settings {
+  /** 루틴 화면에서 지금 편집 중인 루틴. 계산에는 쓰지 않는다 (계산은 weekSchedule + nightOverride) */
   activePresetId: string;
   fallAsleepMin: number;
   /** 목표 수면 (메인·설정이 같은 값을 쓴다. lastInput.targetSleepMin과 함께 바뀜) */
@@ -47,6 +57,7 @@ export interface Settings {
   onboardingDone: boolean;
   sleepSound: SleepSoundChoice;
   sleepTimerMin: SleepTimerMin;
+  weekSchedule: WeekSchedule;
 }
 
 export interface AlarmLog {
@@ -61,14 +72,13 @@ export interface AlarmLog {
 }
 
 export interface LastInput {
-  departTime: HHmm;
-  /** 직접 정한 기상 시각. 없으면 출발 − 준비로 계산 */
-  wakeTime?: HHmm;
   targetSleepMin: number;
+  /** 그 밤 하나만 바꾼 나가는 시간·기상 시각·쉬는 날 (하나만 둔다) */
+  nightOverride?: NightOverride;
 }
 
 export interface PersistedState {
-  schemaVersion: 3;
+  schemaVersion: 4;
   presets: Preset[];
   settings: Settings;
   lastInput: LastInput;

@@ -62,3 +62,8 @@ it('식별 키는 시각·문구가 같으면 같다 (분이 지나도 다시 �
   expect(a.key).toBe(b.key);
   expect(plan(at(2026, 12, 1, 22, 0), 30)!.key).not.toBe(a.key);
 });
+
+it('계획에 기상 시각이 들어 있다', () => {
+  const p = plan(at(2026, 12, 1, 22, 0), 10)!;
+  expect(p.wakeAt).toEqual(at(2026, 12, 2, 7, 55));
+});

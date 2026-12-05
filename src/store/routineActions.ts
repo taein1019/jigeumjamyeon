@@ -98,7 +98,7 @@ export function renamePreset(state: PersistedState, presetId: string, name: stri
   return updatePreset(state, presetId, (p) => ({ ...p, name: cleaned }));
 }
 
-/** 프리셋의 기본 출발 시간. 메인의 마지막 입력은 건드리지 않는다. */
+/** 프리셋의 기본 출발 시간. 그 밤 예외는 건드리지 않는다. */
 export function setPresetDepartTime(state: PersistedState, presetId: string, departTime: HHmm): PersistedState {
   parseHHmm(departTime);
   return updatePreset(state, presetId, (p) => ({ ...p, defaultDepartTime: departTime }));
@@ -109,6 +109,7 @@ interface CreateOptions {
   newId: () => string;
 }
 
+/** 새 루틴·복제본은 요일 없이 시작한다 (다른 루틴의 요일을 빼앗지 않음) */
 export function createPreset(state: PersistedState, { now, newId }: CreateOptions): PersistedState {
   const base = createDefaultPreset(now, '새 루틴');
   const preset: Preset = {
@@ -134,16 +135,25 @@ export function duplicatePreset(state: PersistedState, presetId: string, { now, 
   return { ...state, presets: [...state.presets, copy] };
 }
 
-/** 마지막 하나는 지울 수 없다. 사용 중인 루틴을 지우면 첫 번째 루틴으로 바꾼다. */
+/**
+ * 마지막 하나는 지울 수 없다. 지운 루틴의 요일과 편집 대상은 남은 첫 루틴으로 옮기고,
+ * 그 루틴을 가리키던 그 밤 예외는 지운다.
+ */
 export function deletePreset(state: PersistedState, presetId: string): PersistedState {
   if (state.presets.length <= 1 || !state.presets.some((p) => p.id === presetId)) return state;
   const presets = renumber(state.presets.filter((p) => p.id !== presetId));
-  if (state.settings.activePresetId !== presetId) return { ...state, presets };
   const fallback = presets[0];
+  const { activePresetId, weekSchedule } = state.settings;
+  const override = state.lastInput.nightOverride;
+  const { nightOverride: _removed, ...lastInputWithout } = state.lastInput;
   return {
     ...state,
     presets,
-    settings: { ...state.settings, activePresetId: fallback.id },
-    lastInput: { ...state.lastInput, departTime: fallback.defaultDepartTime },
+    settings: {
+      ...state.settings,
+      activePresetId: activePresetId === presetId ? fallback.id : activePresetId,
+      weekSchedule: weekSchedule.map((id) => (id === presetId ? fallback.id : id)),
+    },
+    lastInput: override?.kind === 'work' && override.presetId === presetId ? lastInputWithout : state.lastInput,
   };
 }

@@ -88,3 +88,42 @@ it('여유 시간·평소 나가는 시간', async () => {
     expect.objectContaining({ pathname: '/depart-time', params: expect.objectContaining({ presetId: expect.any(String) }) }),
   );
 });
+
+describe('요일 정하기', () => {
+  const setWeek = (ids: (string | null)[]) =>
+    useAppStore.setState((st) => ({ settings: { ...st.settings, weekSchedule: ids } }));
+
+  it('요일 줄이 보이고 월~금이 켜져 있다', async () => {
+    const id = useAppStore.getState().presets[0].id;
+    setWeek([null, id, id, id, id, id, null]);
+    await render(<RoutineScreen />);
+    expect(screen.getByText('요일')).toBeTruthy();
+    for (const d of ['월', '화', '수', '목', '금'])
+      expect(screen.getByRole('checkbox', { name: `${d}요일` }).props.accessibilityState.checked).toBe(true);
+    for (const d of ['토', '일'])
+      expect(screen.getByRole('checkbox', { name: `${d}요일` }).props.accessibilityState.checked).toBe(false);
+  });
+
+  it('꺼진 토를 누르면 이 루틴으로, 켜진 월을 누르면 비운다', async () => {
+    const id = useAppStore.getState().presets[0].id;
+    setWeek([null, id, id, id, id, id, null]);
+    const setWeekday = jest.spyOn(useAppStore.getState(), 'setWeekday');
+    await render(<RoutineScreen />);
+    await fireEvent.press(screen.getByRole('checkbox', { name: '토요일' }));
+    expect(setWeekday).toHaveBeenCalledWith(6, id);
+    await fireEvent.press(screen.getByRole('checkbox', { name: '월요일' }));
+    expect(setWeekday).toHaveBeenCalledWith(1, null);
+    setWeekday.mockRestore();
+  });
+
+  it('다른 루틴의 요일 칩은 힌트로 알려 준다', async () => {
+    const st = useAppStore.getState();
+    const copyId = st.duplicatePreset(st.presets[0].id);
+    st.selectPreset(st.presets[0].id);
+    useAppStore.getState().setWeekday(6, copyId);
+    await render(<RoutineScreen />);
+    expect(screen.getByRole('checkbox', { name: '토요일' }).props.accessibilityHint).toBe(
+      "지금은 '평일 출근 복사본' 루틴이에요. 누르면 이 루틴으로 옮겨요",
+    );
+  });
+});

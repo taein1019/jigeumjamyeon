@@ -19,6 +19,7 @@ import {
 } from '@/components';
 import { openDepartPicker } from '@/features/departPicker/openDepartPicker';
 import { PrepItemRow } from '@/features/routine/PrepItemRow';
+import { WeekdayChips } from '@/features/routine/WeekdayChips';
 import { hhmmToDate } from '@/lib/sleepCalc';
 import { formatClock, formatClockA11y, formatDuration } from '@/lib/timeFormat';
 import { BUFFER_MAX, moveIndex, presetTotalMin } from '@/store/routineActions';
@@ -36,6 +37,8 @@ export default function RoutineScreen() {
   const t = useTheme();
   const preset = useActivePreset();
   const use24h = useAppStore((s) => s.settings.use24h);
+  const presets = useAppStore((s) => s.presets);
+  const weekSchedule = useAppStore((s) => s.settings.weekSchedule);
   const store = useAppStore.getState;
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const [editing, setEditing] = useState(false);
@@ -219,12 +222,21 @@ export default function RoutineScreen() {
                   />
                 }
               />
+              <View style={{ paddingVertical: t.space.md, gap: t.space.sm }}>
+                <AppText variant="body">요일</AppText>
+                <WeekdayChips
+                  schedule={weekSchedule}
+                  presetId={presetId}
+                  presets={presets}
+                  onToggle={(d, on) => store().setWeekday(d, on ? presetId : null)}
+                />
+              </View>
               <ListRow
                 testID="preset-depart"
                 label="평소 나가는 시간"
                 value={formatClock(departDate, { use24h })}
                 accessibilityLabel={`평소 나가는 시간, ${formatClockA11y(departDate)}`}
-                accessibilityHint="이 루틴을 고르면 메인에 이 시간이 들어가요"
+                accessibilityHint="이 루틴의 요일에 이 시간으로 계산해요"
                 onPress={() =>
                   openDepartPicker({
                     departTime: preset.defaultDepartTime,

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { AccessibilityInfo, Alert, Linking } from 'react-native';
 
 import { useToast } from '@/components';
-import { getAlarmState } from '@/lib/alarmState';
+import { getAlarmState, type AlarmState } from '@/lib/alarmState';
 import { createId } from '@/lib/id';
 import type { CalcResult } from '@/lib/sleepCalc';
 import { formatClock, formatDuration } from '@/lib/timeFormat';
@@ -35,12 +35,16 @@ export interface WakeAlarmOptions {
   quiet?: boolean;
 }
 
+/** 쉬는 날(계산 결과 없음)에는 맞출 알람이 없다 */
+const NO_ALARM: AlarmState = { kind: 'none', lastLabel: null };
+
 /**
  * 메인 주 버튼: none(깨워주세요) / set(알람 켜짐 · 시각) / stale(다시 맞추기)
  * 맞추면 기록을 남기고 "오전 7:55에 깨워드릴게요" 토스트.
+ * result가 null(쉬는 날)이면 늘 none이고 set은 아무것도 하지 않는다.
  */
 export function useWakeAlarm(
-  result: CalcResult,
+  result: CalcResult | null,
   now: Date,
   prepTotalMin: number,
   { quiet = false }: WakeAlarmOptions = {},
@@ -54,13 +58,15 @@ export function useWakeAlarm(
   const toast = quiet ? (message: string) => AccessibilityInfo.announceForAccessibility(message) : showToast;
   const [busy, setBusy] = useState(false);
 
-  const wakeText = formatClock(result.wakeAt, { use24h });
+  const wakeAt = result?.wakeAt ?? null;
+  const wakeText = wakeAt ? formatClock(wakeAt, { use24h }) : '';
   const state = useMemo(
-    () => getAlarmState({ logs, now, wakeAt: result.wakeAt, use24h, method }),
-    [logs, now, result.wakeAt, use24h, method],
+    () => (wakeAt ? getAlarmState({ logs, now, wakeAt, use24h, method }) : NO_ALARM),
+    [logs, now, wakeAt, use24h, method],
   );
 
   const set = async () => {
+    if (!result) return;
     setBusy(true);
     try {
       const res = await setWakeAlarm({

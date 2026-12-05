@@ -4,7 +4,7 @@ import { useAppStore } from '@/store/useAppStore';
 import type { BedtimeReminderMin } from '@/store/types';
 
 import { ensureReminderPermission } from './ensurePermission';
-import { useBedtimePlan } from './useBedtimeReminder';
+import { useBedtimePlanFor, useReminderNight } from './useBedtimeReminder';
 
 /** 설정의 "잠자리 알림 시간"에 맞춘 스위치 라벨 */
 export function reminderSwitchLabel(min: BedtimeReminderMin): string {
@@ -18,7 +18,9 @@ export function useReminderSwitch() {
   const use24h = useAppStore((s) => s.settings.use24h);
   const setOn = useAppStore((s) => s.setBedtimeReminderOn);
   const toast = useToast();
-  const plan = useBedtimePlan(min);
+  const reminderNight = useReminderNight();
+  const { night } = reminderNight;
+  const plan = useBedtimePlanFor(reminderNight, min);
 
   const toggle = async (next: boolean) => {
     if (!next) {
@@ -27,11 +29,9 @@ export function useReminderSwitch() {
     }
     if (!(await ensureReminderPermission())) return;
     setOn(true);
-    toast(
-      plan
-        ? `${formatClock(plan.fireAt, { use24h })}에 알려드릴게요`
-        : '오늘은 이미 지났어요. 다음에 앱을 열면 다시 맞출게요',
-    );
+    if (plan) toast(`${formatClock(plan.fireAt, { use24h })}에 알려드릴게요`);
+    else if (night.kind === 'rest') toast('쉬는 날 밤엔 알림이 없어요. 다음 나가는 날부터 알려 드려요');
+    else toast('오늘은 이미 지났어요. 다음에 앱을 열면 다시 맞출게요');
   };
 
   return { on, label: reminderSwitchLabel(min), toggle };

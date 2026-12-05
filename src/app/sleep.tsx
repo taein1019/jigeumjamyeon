@@ -11,7 +11,7 @@ import { SleepButton, SleepChip } from '@/features/sleep/SleepControls';
 import { useBreathing } from '@/features/sleep/useBreathing';
 import { SLEEP_SOUNDS } from '@/features/sleepSound/catalog';
 import { useSleepSound } from '@/features/sleepSound/useSleepSound';
-import { useMainScreen } from '@/hooks/useMainScreen';
+import { useSleepResult } from '@/hooks/useSleepResult';
 import { formatClock } from '@/lib/timeFormat';
 import { SLEEP_TIMER_OPTIONS } from '@/store/settingsActions';
 import type { SleepSoundChoice } from '@/store/types';
@@ -37,9 +37,10 @@ export default function SleepScreen() {
   const { height } = useWindowDimensions();
   const compact = height < COMPACT_BELOW_HEIGHT;
 
-  const { now, result, settings } = useMainScreen();
+  // 쉬는 날이면 result가 null — 알람 줄도, 소리의 알람 상한도 없다
+  const { now, result, settings } = useSleepResult();
   // 밝은 토스트 대신 알람 줄이 "…에 깨워 드려요"로 바뀌어 맞춘 것을 보여 준다 (스크린리더에는 읽어준다)
-  const alarm = useWakeAlarm(result, now, result.prepTotalMin, { quiet: true });
+  const alarm = useWakeAlarm(result, now, result?.prepTotalMin ?? 0, { quiet: true });
   const permission = useAlarmPermission(settings.alarmMethod);
   const setSleepSound = useAppStore((s) => s.setSleepSound);
   const setSleepTimer = useAppStore((s) => s.setSleepTimer);
@@ -47,7 +48,7 @@ export default function SleepScreen() {
   const sound = useSleepSound({
     choice: settings.sleepSound,
     timerMin: settings.sleepTimerMin,
-    alarmAt: alarm.kind === 'set' ? result.wakeAt.getTime() : null,
+    alarmAt: alarm.kind === 'set' && result ? result.wakeAt.getTime() : null,
   });
   const { step, runId, again } = useBreathing();
   const done = step.phase === 'done';
@@ -68,7 +69,7 @@ export default function SleepScreen() {
   };
 
   const setAlarm = permission === 'denied' ? showPermissionGuide : alarm.set;
-  const wakeText = formatClock(result.wakeAt, { use24h: settings.use24h });
+  const wakeText = result ? formatClock(result.wakeAt, { use24h: settings.use24h }) : '';
   const text = { color: c.text };
   const muted = { color: c.muted };
 
@@ -91,37 +92,39 @@ export default function SleepScreen() {
                 잠들기 모드
               </AppText>
 
-              {/* 알람 한 줄 */}
-              <View
-                testID="sleep-alarm"
-                style={{
-                  minHeight: t.size.minTouch,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: t.space.xs,
-                }}
-              >
-                {alarm.kind === 'set' ? (
-                  <AppText variant="label" align="center" style={muted}>
-                    {`${wakeText}에 깨워 드려요`}
-                  </AppText>
-                ) : (
-                  <>
-                    <AppText variant="label" style={muted}>
-                      {alarm.kind === 'stale' ? '알람을 다시 맞춰야 해요' : '알람이 아직 없어요'}
+              {/* 알람 한 줄 (쉬는 날엔 없음) */}
+              {result ? (
+                <View
+                  testID="sleep-alarm"
+                  style={{
+                    minHeight: t.size.minTouch,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: t.space.xs,
+                  }}
+                >
+                  {alarm.kind === 'set' ? (
+                    <AppText variant="label" align="center" style={muted}>
+                      {`${wakeText}에 깨워 드려요`}
                     </AppText>
-                    <SleepButton
-                      variant="text"
-                      accent
-                      label={alarm.kind === 'stale' ? '다시 맞추기' : '맞추기'}
-                      accessibilityHint={`${wakeText}에 알람을 맞춰요`}
-                      disabled={alarm.busy}
-                      onPress={setAlarm}
-                    />
-                  </>
-                )}
-              </View>
+                  ) : (
+                    <>
+                      <AppText variant="label" style={muted}>
+                        {alarm.kind === 'stale' ? '알람을 다시 맞춰야 해요' : '알람이 아직 없어요'}
+                      </AppText>
+                      <SleepButton
+                        variant="text"
+                        accent
+                        label={alarm.kind === 'stale' ? '다시 맞추기' : '맞추기'}
+                        accessibilityHint={`${wakeText}에 알람을 맞춰요`}
+                        disabled={alarm.busy}
+                        onPress={setAlarm}
+                      />
+                    </>
+                  )}
+                </View>
+              ) : null}
 
               {/* 아기 공룡 — 숨쉬는 동안 안내와 같은 10초 주기로 부풀고 줄어든다. 한 번 더 하면 처음부터 다시 맞춘다.
                   밤 화면이라 늘 낮은 밝기로 둔다 */}

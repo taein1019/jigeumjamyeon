@@ -41,7 +41,7 @@ export function createDefaultPreset(now: Date, name = '평일 출근'): Preset {
 export function createDefaultState(now: Date, platform: string): PersistedState {
   const preset = createDefaultPreset(now);
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     presets: [preset],
     settings: {
       activePresetId: preset.id,
@@ -56,9 +56,9 @@ export function createDefaultState(now: Date, platform: string): PersistedState 
       onboardingDone: false,
       sleepSound: 'rain',
       sleepTimerMin: 30,
+      weekSchedule: Array<string | null>(7).fill(preset.id),
     },
     lastInput: {
-      departTime: preset.defaultDepartTime,
       targetSleepMin: DEFAULT_TARGET_SLEEP_MIN,
     },
     alarmLogs: [],

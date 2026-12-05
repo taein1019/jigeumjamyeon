@@ -25,11 +25,13 @@ function Intro({ title, body }: { title: string; body: string }) {
   );
 }
 
-/** 1장: 나가는 시간 (휠 피커) */
+/** 1장: 나가는 시간 (휠 피커) — "매일 나가는 시간"이라 그 밤 예외가 아니라 루틴의 기본값으로 저장한다 */
 export function StepDepart() {
   const t = useTheme();
-  const departTime = useAppStore((s) => s.lastInput.departTime);
-  const setDepartTime = useAppStore((s) => s.setDepartTime);
+  const preset = useActivePreset();
+  const departTime = preset.defaultDepartTime;
+  const setPresetDepartTime = useAppStore((s) => s.setPresetDepartTime);
+  const setDepartTime = (v: string) => setPresetDepartTime(preset.id, v);
   const use24h = useAppStore((s) => s.settings.use24h);
   const { departAt, departDay } = resolveDepartAt(useNow(), departTime);
   const day = departDay === 'today' ? '오늘' : '내일';

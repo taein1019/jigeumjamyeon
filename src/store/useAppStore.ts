@@ -21,13 +21,24 @@ import type {
   SleepSoundChoice,
   SleepTimerMin,
   ThemeMode,
+  Weekday,
 } from './types';
 
 interface AppActions {
-  setDepartTime: (departTime: HHmm) => void;
-  /** null이면 자동 계산으로 되돌린다 */
-  setWakeTime: (wakeTime: HHmm | null) => void;
+  /** 그 밤(다음 아침)만 나가는 시간을 바꾼다 */
+  setNightDepart: (departTime: HHmm) => void;
+  /** 그 밤의 기상 시각. null이면 자동 계산으로 되돌린다 */
+  setNightWake: (wakeTime: HHmm | null) => void;
+  /** 그 밤을 쉬는 날로 ("내일은 쉬어요") */
+  setNightRest: () => void;
+  /** 쉬는 날 밤을 그 루틴으로 나가는 날로 ("내일은 나가요") */
+  setNightWork: (presetId: string) => void;
+  /** 그 밤 예외에서 나가는 시간만 지운다 ("루틴 시간으로 돌리기") */
+  resetNightDepart: () => void;
+  clearNightOverride: () => void;
+  setWeekday: (weekday: Weekday, presetId: string | null) => void;
   setTargetSleep: (minutes: number) => void;
+  /** 루틴 화면에서 편집할 루틴을 고른다 (계산에는 영향 없음) */
   selectPreset: (presetId: string) => void;
 
   updatePrepItem: (presetId: string, itemId: string, patch: Partial<Pick<PrepItem, 'name' | 'minutes' | 'enabled'>>) => void;
@@ -70,8 +81,13 @@ export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
       ...createDefaultState(new Date(), Platform.OS),
-      setDepartTime: (departTime) => set((s) => actions.setDepartTime(s, departTime)),
-      setWakeTime: (wakeTime) => set((s) => actions.setWakeTime(s, wakeTime)),
+      setNightDepart: (departTime) => set((s) => actions.setNightDepart(s, new Date(), departTime)),
+      setNightWake: (wakeTime) => set((s) => actions.setNightWake(s, new Date(), wakeTime)),
+      setNightRest: () => set((s) => actions.setNightRest(s, new Date())),
+      setNightWork: (presetId) => set((s) => actions.setNightWork(s, new Date(), presetId)),
+      resetNightDepart: () => set((s) => actions.resetNightDepart(s)),
+      clearNightOverride: () => set((s) => actions.clearNightOverride(s)),
+      setWeekday: (weekday, presetId) => set((s) => actions.setWeekday(s, weekday, presetId)),
       setTargetSleep: (minutes) => set((s) => actions.setTargetSleep(s, minutes)),
       selectPreset: (presetId) => set((s) => actions.selectPreset(s, presetId)),
 
@@ -119,7 +135,7 @@ export const useAppStore = create<AppState>()(
     {
       name: STORAGE_KEY,
       version: STORE_VERSION,
-      migrate: (persisted, fromVersion) => migrateState(persisted, fromVersion),
+      migrate: (persisted, fromVersion) => migrateState(persisted, fromVersion, new Date()),
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s): PersistedState => ({
         schemaVersion: s.schemaVersion,

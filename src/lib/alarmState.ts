@@ -61,3 +61,17 @@ function lastClockAppLabel(
   const when = days === 0 ? '오늘' : days === 1 ? '어제' : `${days}일 전`;
   return `${when} 맞춘 알람: ${formatClock(new Date(latest.wakeAt), { use24h })}`;
 }
+
+/**
+ * 쉬는 날 아침에 남아 있는 알람 — 가장 최근 기록이 끄지 않았고
+ * 아직 울리기 전(now < wakeAt)이며 쉬는 날 낮 12시 전에 울리면 그 기록.
+ * (쉬는 날로 바꾸기 전에 맞춘 알람이라 앱이 모르게 남을 수 있다)
+ */
+export function restAlarmLog(logs: AlarmLogInput[], now: Date, restDate: string): AlarmLogInput | null {
+  const latest = [...logs].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  if (!latest || latest.cancelledAt) return null;
+  const [y, m, d] = restDate.split('-').map(Number);
+  const noon = new Date(y, m - 1, d, 12).getTime();
+  const wake = new Date(latest.wakeAt).getTime();
+  return wake > now.getTime() && wake < noon ? latest : null;
+}

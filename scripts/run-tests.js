@@ -8,7 +8,7 @@ const { spawnSync } = require('node:child_process');
 
 const jestBin = require.resolve('jest/bin/jest');
 const args = process.argv.slice(2);
-const TZ_TEST = 'src/lib/__tests__/sleepCalc.tz.test.ts';
+const TZ_TESTS = ['src/lib/__tests__/sleepCalc.tz.test.ts', 'src/lib/__tests__/night.tz.test.ts'];
 const OTHER_ZONES = ['UTC', 'America/New_York', 'Europe/London', 'Australia/Lord_Howe'];
 
 function run(tz, jestArgs) {
@@ -24,7 +24,7 @@ let code = run('Asia/Seoul', args);
 if (code === 0 && args.length === 0) {
   for (const tz of OTHER_ZONES) {
     console.log(`\n── 타임존 재검증: ${tz} ──`);
-    code = run(tz, [TZ_TEST]);
+    code = run(tz, TZ_TESTS);
     if (code !== 0) break;
   }
 }

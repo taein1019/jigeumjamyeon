@@ -42,7 +42,10 @@ it('1장: 제목·설명·휠, 휠을 돌리면 나가는 시간이 바뀐다', 
   expect(screen.getByText('이 시간만 알면 언제 일어나고 언제 자야 할지 계산해 드려요')).toBeTruthy();
   expect(screen.queryByRole('button', { name: '이전' })).toBeNull();
   await fireEvent(screen.getByTestId('onboarding-picker'), 'valueChange', {}, new Date(2026, 11, 1, 8, 0));
-  expect(useAppStore.getState().lastInput.departTime).toBe('08:00');
+  // 온보딩의 나가는 시간 = 루틴의 평소 나가는 시간 (그 밤 예외가 아님)
+  expect(useAppStore.getState().presets[0].defaultDepartTime).toBe('08:00');
+  expect(useAppStore.getState().lastInput.nightOverride).toBeUndefined();
+  expect(screen.getByTestId('onboarding-picker').props.value).toEqual(new Date(2026, 11, 1, 8, 0));
 });
 
 it('2장: 체크 줄로 고르면 합계가 바뀌고, "이전"으로 돌아갈 수 있다', async () => {
