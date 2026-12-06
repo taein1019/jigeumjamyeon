@@ -120,7 +120,8 @@ The sleep information is general guidance only and does not diagnose or treat an
 ```
 
 ## 7. 스크린샷
-PNG 6장을 순서대로 올려요 (2번이 아기 공룡 소개).
+PNG 8장을 순서대로 올려요 (1.2 기준: 공룡 말풍선, 위젯, 이번 주 수면 기록이 들어갔어요. 2번이 아기 공룡 소개).
+1.2.0을 제출할 때는 기존 스크린샷을 모두 지우고 이 8장으로 바꿔요.
 - **Dynamic Island 지원 iPhone (중형 디스플레이)** 칸: `docs/app-store/screenshots/6.3인치/` (1206×2622). 이 칸은 1320×2868을 받지 않아요.
 - 6.9인치 칸이 따로 보이면: `docs/app-store/screenshots/` (1320×2868)
 
