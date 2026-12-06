@@ -2,6 +2,24 @@
 
 App Store Connect → 지금 자면 → **iOS 앱 1.0 준비 중** 화면에 아래 내용을 붙여넣어요.
 
+## 1.2.0 업데이트 제출
+1.1.0 심사가 끝난 뒤에 해요.
+1. App Store Connect → 지금 자면 → 왼쪽 **iOS 앱 +** → 버전 `1.2.0`
+2. **이 버전의 새로운 기능**
+```
+이번 주 수면 기록과 위젯이 생겼어요.
+- 아침에 앱을 열면 잠들기 모드를 연 시각과 알람 시각으로 어젯밤 몇 시에 자고 일어났는지 보여 줘요. "맞아요"만 누르면 기록돼요. 다르면 고치거나 건너뛰면 돼요.
+- 메인 화면에서 이번 주 평균 수면 시간을 보고, 누르면 요일별로 목표와 비교해요. 지난 8주까지 볼 수 있어요.
+- 홈 화면 위젯(작은·넓은 크기)과 잠금 화면 위젯이 생겼어요. 앱을 열지 않아도 지금 자면 몇 시간 잘 수 있는지와 일어날 시간이 보여요. 홈 화면 위젯에는 아기 공룡도 나와요.
+- "잘게요" 버튼 대신 아기 공룡을 누르면 잠들기 모드가 열려요. 처음 몇 번은 공룡이 말풍선으로 알려 줘요.
+```
+3. **설명**: 아래 1번의 설명을 통째로 다시 붙여넣어요 ("■ 이번 주 수면 기록", "■ 홈 화면·잠금 화면 위젯" 문단이 새로 들어갔어요).
+4. **키워드**: 아래 1번의 키워드를 다시 붙여넣어요 (위젯·수면기록을 더했어요).
+5. **빌드 +** → **1.2.0 (14)** 빌드 선택
+6. **앱 심사 정보 → 메모**: 아래 6번 메모를 통째로 다시 붙여넣어요 (6·7번 항목이 새로 들어갔어요. 수면 기록과 위젯을 확인하는 법).
+7. **스크린샷**: 기존 스크린샷을 모두 지우고, 아래 7번의 새 8장을 순서대로 올려요.
+8. **심사에 추가** → **심사에 제출**
+
 ## 1.1.0 업데이트 제출
 1. App Store Connect → 지금 자면 → 왼쪽 **iOS 앱 +** → 버전 `1.1.0`
 2. **이 버전의 새로운 기능**
@@ -67,6 +85,12 @@ App Store Connect → 지금 자면 → **iOS 앱 1.0 준비 중** 화면에 아
 ■ 잠들기 모드
 메인 화면의 아기 공룡을 누르면 잠들기 모드가 열리고, 화면이 어두워지며 아기 공룡과 함께 1분 동안 천천히 숨쉬어요. 빗소리·파도·풀벌레·잔잔한 소음을 틀어 두면 휴대폰을 잠가도 계속 나오다가, 정한 시간(15·30·60분)이 되면 서서히 작아지며 꺼져요.
 
+■ 이번 주 수면 기록
+아침에 앱을 열면 어젯밤 몇 시에 자고 일어났는지 보여 드려요. "맞아요"만 누르면 기록되고, 다르면 고칠 수 있어요. 이번 주 평균 수면 시간과 요일별 기록을 목표와 비교해 보세요.
+
+■ 홈 화면·잠금 화면 위젯
+앱을 열지 않아도 지금 자면 몇 시간 잘 수 있는지와 일어날 시간을 홈 화면과 잠금 화면에서 바로 볼 수 있어요. 홈 화면 위젯에는 아기 공룡도 함께 나와요.
+
 ■ 밤에 보기 편한 화면
 어두운 화면이 기본이고, 밝은 화면과 큰 글씨, VoiceOver도 지원해요.
 
@@ -74,9 +98,9 @@ App Store Connect → 지금 자면 → **iOS 앱 1.0 준비 중** 화면에 아
 회원가입이 없고, 모든 기록은 이 기기에만 저장돼요. 어떤 정보도 밖으로 보내지 않아요.
 ```
 
-**키워드** (100자 이내, 쉼표로 구분, 띄어쓰기 없이 / 59자)
+**키워드** (100자 이내, 쉼표로 구분, 띄어쓰기 없이 / 67자)
 ```
-알람,기상,수면,취침,잠,출근,등교,아침,루틴,준비시간,수면시간,기상시간,수면주기,모닝콜,잠자리,늦잠,지각
+알람,기상,수면,취침,잠,출근,등교,아침,루틴,준비시간,수면시간,기상시간,수면주기,모닝콜,잠자리,늦잠,지각,위젯,수면기록
 ```
 
 **지원 URL:** https://honey-stocking-d93.notion.site/42b66a0b58c581a594ceefd109d225ec
@@ -115,6 +139,9 @@ How to test:
 4. Tap the "일어날 시간" (wake-up time) row to set a custom wake-up time, the sleep-goal row to choose a sleep goal (shows the recommended 7–9 hours and 90-minute sleep cycles), and the "준비 시간" (preparation time) row to edit the morning routine.
 
 5. Tap the baby dinosaur on the main screen to open Sleep mode: a 1-minute guided breathing with the dinosaur, plus an optional sleep sound (rain, waves, crickets, brown noise) that keeps playing in the background until the selected timer (15/30/60 min) fades it out. This is why the app uses the audio background mode.
+
+6. Sleep log: between 4:00 AM and noon the main screen shows a card with last night's sleep (filled in from when Sleep mode was opened and the alarm time). Tap "맞아요" (Correct) to save it, "고치기" (Edit) to change it, or "건너뛰기" (Skip). Tap the "이번 주 평균" (This week's average) row to see the weekly chart compared with the sleep goal.
+7. Widgets: long-press the Home Screen and add the "지금 자면" widget (small or medium size), or add it to the Lock Screen (inline or rectangular). It shows the same numbers as the main screen. Open the app once first so the widget has data.
 
 The sleep information is general guidance only and does not diagnose or treat any condition.
 ```
