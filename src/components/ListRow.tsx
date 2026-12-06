@@ -14,7 +14,7 @@ export interface ListRowProps {
   valueTone?: Tone;
   /** 값 대신 오른쪽에 둘 조절 (스위치·스테퍼) */
   control?: ReactNode;
-  /** 있으면 줄 전체가 버튼이 되고 › 가 붙는다 */
+  /** 있으면 줄 전체가 버튼이 되고 › 가 붙는다 (값이 없어도) */
   onPress?: () => void;
   /** 스크린리더 문장. 기본은 "라벨, 값" */
   accessibilityLabel?: string;
@@ -92,6 +92,8 @@ export function ListRow({
         style={({ pressed }) => [rowStyle, { opacity: pressed ? t.opacity.pressed : 1 }]}
       >
         {content}
+        {/* 값이 없으면 › 는 줄 끝에 (큰 글씨로 쌓여도 오른쪽에 남는다) */}
+        {value === undefined ? <Icon icon={ChevronRight} size="small" /> : null}
       </Pressable>
     );
   }

@@ -98,6 +98,15 @@ describe('ListRow', () => {
     expect(onPress).toHaveBeenCalled();
   });
 
+  it('누를 수 있는 줄은 값이 없어도 › 가 붙고, 누를 수 없는 줄에는 없다', async () => {
+    await render(<ListRow testID="a" label="이번 주 수면 기록" onPress={() => {}} />);
+    expect(screen.getAllByTestId('icon-ChevronRight')).toHaveLength(1);
+    await render(<ListRow testID="b" label="준비 시간" value="1시간 5분" onPress={() => {}} />);
+    expect(screen.getAllByTestId('icon-ChevronRight')).toHaveLength(1);
+    await render(<ListRow testID="c" label="일어날 시간" value="오전 7:55" />);
+    expect(screen.queryByTestId('icon-ChevronRight')).toBeNull();
+  });
+
   it('누를 수 없는 줄은 문장 하나로 읽힌다', async () => {
     await render(<ListRow testID="r" label="일어날 시간" value="오전 7:55" accessibilityLabel="일어날 시간, 오전 7시 55분" />);
     expect(screen.getByTestId('r').props.accessibilityLabel).toBe('일어날 시간, 오전 7시 55분');

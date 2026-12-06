@@ -7,7 +7,7 @@ App Store Connect → 지금 자면 → **iOS 앱 1.0 준비 중** 화면에 아
 2. **이 버전의 새로운 기능**
 ```
 잠들기 모드와 요일별 루틴이 생겼어요.
-- 메인 화면의 "잘게요"를 누르면 화면이 어두워지고, 아기 공룡과 함께 1분 동안 천천히 숨쉬어요.
+- 메인 화면의 아기 공룡을 누르면 잠들기 모드가 열려요. 화면이 어두워지고 아기 공룡과 함께 1분 동안 천천히 숨쉬어요.
 - 빗소리·파도·풀벌레·잔잔한 소음을 틀어 두면 휴대폰을 잠가도 계속 나오다가, 정한 시간(15·30·60분)이 되면 서서히 작아지며 꺼져요. 기상 알람이 맞춰져 있으면 늦어도 일어나기 1분 전에 꺼져요.
 - 알림·권한 창 같은 시스템 문구가 한국어로 나와요.
 - 루틴마다 요일을 정할 수 있어요. 루틴이 없는 요일은 쉬는 날이라 잠자리 알림이 오지 않아요. "내일은 쉬어요"로 공휴일도 챙겨요.
@@ -65,7 +65,7 @@ App Store Connect → 지금 자면 → **iOS 앱 1.0 준비 중** 화면에 아
 누울 시간이 되면, 또는 10분·30분 전에 알림으로 알려드려요. 알림을 누르면 바로 잠들기 모드가 열려요.
 
 ■ 잠들기 모드
-"잘게요"를 누르면 화면이 어두워지고, 아기 공룡과 함께 1분 동안 천천히 숨쉬어요. 빗소리·파도·풀벌레·잔잔한 소음을 틀어 두면 휴대폰을 잠가도 계속 나오다가, 정한 시간(15·30·60분)이 되면 서서히 작아지며 꺼져요.
+메인 화면의 아기 공룡을 누르면 잠들기 모드가 열리고, 화면이 어두워지며 아기 공룡과 함께 1분 동안 천천히 숨쉬어요. 빗소리·파도·풀벌레·잔잔한 소음을 틀어 두면 휴대폰을 잠가도 계속 나오다가, 정한 시간(15·30·60분)이 되면 서서히 작아지며 꺼져요.
 
 ■ 밤에 보기 편한 화면
 어두운 화면이 기본이고, 밝은 화면과 큰 글씨, VoiceOver도 지원해요.
@@ -114,7 +114,7 @@ How to test:
 3. Tap "…에 깨워주세요" (Wake me at …) at the bottom to schedule the wake-up alarm. On iOS 26 and later this uses AlarmKit (it rings even in silent mode); on earlier versions it falls back to local notifications.
 4. Tap the "일어날 시간" (wake-up time) row to set a custom wake-up time, the sleep-goal row to choose a sleep goal (shows the recommended 7–9 hours and 90-minute sleep cycles), and the "준비 시간" (preparation time) row to edit the morning routine.
 
-5. Tap "잘게요" (Sleep) at the bottom of the main screen to open sleep mode: a 1-minute guided breathing with the dinosaur, plus an optional sleep sound (rain, waves, crickets, brown noise) that keeps playing in the background until the selected timer (15/30/60 min) fades it out. This is why the app uses the audio background mode.
+5. Tap the baby dinosaur on the main screen to open Sleep mode: a 1-minute guided breathing with the dinosaur, plus an optional sleep sound (rain, waves, crickets, brown noise) that keeps playing in the background until the selected timer (15/30/60 min) fades it out. This is why the app uses the audio background mode.
 
 The sleep information is general guidance only and does not diagnose or treat any condition.
 ```

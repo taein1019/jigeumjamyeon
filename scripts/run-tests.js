@@ -8,7 +8,7 @@ const { spawnSync } = require('node:child_process');
 
 const jestBin = require.resolve('jest/bin/jest');
 const args = process.argv.slice(2);
-const TZ_TESTS = ['src/lib/__tests__/sleepCalc.tz.test.ts', 'src/lib/__tests__/night.tz.test.ts'];
+const TZ_TESTS = ['src/lib/__tests__/sleepCalc.tz.test.ts', 'src/lib/__tests__/night.tz.test.ts', 'src/lib/__tests__/sleepLog.tz.test.ts'];
 const OTHER_ZONES = ['UTC', 'America/New_York', 'Europe/London', 'Australia/Lord_Howe'];
 
 function run(tz, jestArgs) {

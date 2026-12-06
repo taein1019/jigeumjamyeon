@@ -2,6 +2,7 @@ import {
   activePreset,
   addAlarmLog,
   cancelAlarmLog,
+  recordDinoTap,
   clearNightOverride,
   resetNightDepart,
   selectPreset,
@@ -47,7 +48,8 @@ describe('기본 상태', () => {
       onboardingDone: false,
     });
     expect(s.lastInput).toEqual({ targetSleepMin: 450 });
-    expect(s.schemaVersion).toBe(4);
+    expect(s.schemaVersion).toBe(6);
+    expect(s.dinoTaps).toBe(0);
     expect(s.settings.weekSchedule).toEqual(Array(7).fill(s.presets[0].id));
     expect(activePreset(s).id).toBe(s.presets[0].id);
   });
@@ -274,5 +276,16 @@ describe('setWeekday', () => {
   it('없는 루틴이면 그대로', () => {
     const s = week();
     expect(setWeekday(s, 0, 'nope')).toBe(s);
+  });
+});
+
+describe('recordDinoTap', () => {
+  const base = createDefaultState(new Date('2026-12-06T10:00:00Z'), 'ios');
+  it('0 → 1, 2 → 3', () => {
+    expect(recordDinoTap({ ...base, dinoTaps: 0 }).dinoTaps).toBe(1);
+    expect(recordDinoTap({ ...base, dinoTaps: 2 }).dinoTaps).toBe(3);
+  });
+  it('3에서 멈춘다', () => {
+    expect(recordDinoTap({ ...base, dinoTaps: 3 }).dinoTaps).toBe(3);
   });
 });

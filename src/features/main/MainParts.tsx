@@ -3,13 +3,13 @@ import { Settings } from 'lucide-react-native';
 import { useRef, type ReactNode } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
-import { AppText, Button, ContentColumn, HeaderBar, IconButton, ListRow, Toggle } from '@/components';
+import { AppText, ContentColumn, HeaderBar, IconButton, ListRow, Toggle } from '@/components';
 import { useReminderSwitch } from '@/features/reminder/useReminderSwitch';
 import { useTheme } from '@/theme/ThemeProvider';
 
 /** 이 높이보다 작은 화면(iPhone SE 등)은 여백·줄 높이를 줄인다 */
 const COMPACT_BELOW_HEIGHT = 740;
-/** 잘게요를 누른 뒤 이 시간 안의 다시 누름은 무시한다 (빠른 두 번 누름에 잠들기 화면·잠 소리가 둘 생기지 않게) */
+/** 공룡을 눌러 잠들기 모드를 연 뒤 이 시간 안의 다시 누름은 무시한다 (빠른 두 번 누름에 잠들기 화면·잠 소리가 둘 생기지 않게) */
 const SLEEP_PUSH_LOCK_MS = 1000;
 
 export function useCompact() {
@@ -24,7 +24,7 @@ export function useCardStyle() {
   return { backgroundColor: t.color.surface, borderRadius: t.radius.card, paddingHorizontal: t.space.lg };
 }
 
-/** 잘게요를 누른 뒤 잠깐은 다시 눌러도 /sleep을 또 열지 않는다 */
+/** 공룡을 누른 뒤 잠깐은 다시 눌러도 /sleep을 또 열지 않는다 */
 export function useOpenSleep() {
   const lastSleepPush = useRef(0);
   return () => {
@@ -70,18 +70,6 @@ export function ReminderCard({ compact }: { compact: boolean }) {
         }
       />
     </View>
-  );
-}
-
-export function SleepButton({ onPress }: { onPress: () => void }) {
-  return (
-    <Button
-      testID="sleep"
-      variant="text"
-      label="잘게요"
-      accessibilityHint="공룡과 숨쉬고 잠 소리를 틀어요"
-      onPress={onPress}
-    />
   );
 }
 

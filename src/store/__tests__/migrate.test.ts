@@ -20,7 +20,7 @@ function v1(bedtimeReminderMin: 0 | 10 | 30 | null, target = 450) {
 describe('v1 → v2', () => {
   it('취침 알림이 꺼져 있던 사람은 꺼짐 + 기본 10분 전', () => {
     const s = migrateState(v1(null), 1);
-    expect(s.schemaVersion).toBe(4);
+    expect(s.schemaVersion).toBe(6);
     expect(s.settings.bedtimeReminderOn).toBe(false);
     expect(s.settings.bedtimeReminderMin).toBe(10);
   });
@@ -64,7 +64,7 @@ describe('v2 → v3', () => {
   it('잠 소리 기본값을 채운다', () => {
     const old = v2();
     const s = migrateState(old, 2);
-    expect(s.schemaVersion).toBe(4);
+    expect(s.schemaVersion).toBe(6);
     expect(s.settings.sleepSound).toBe('rain');
     expect(s.settings.sleepTimerMin).toBe(30);
     expect(s.settings.themeMode).toBe('light');
@@ -77,9 +77,9 @@ describe('v2 → v3', () => {
     expect(migrateState(old, 2).settings).toMatchObject({ sleepSound: 'off', sleepTimerMin: 60 });
   });
 
-  it('v1 데이터도 v4까지 한 번에 올라간다', () => {
+  it('v1 데이터도 v6까지 한 번에 올라간다', () => {
     const s = migrateState(v1(10), 1);
-    expect(s.schemaVersion).toBe(4);
+    expect(s.schemaVersion).toBe(6);
     expect(s.settings).toMatchObject({ bedtimeReminderOn: true, sleepSound: 'rain', sleepTimerMin: 30 });
   });
 });
@@ -105,7 +105,7 @@ function v3(lastInput: { departTime: string; wakeTime?: string }) {
 describe('v3 → v4', () => {
   it('요일표는 7칸 모두 사용 중이던 루틴, 메인 출발 시간은 그 루틴의 기본값으로', () => {
     const s = migrateState(v3({ departTime: '08:30' }), 3, THU_22);
-    expect(s.schemaVersion).toBe(4);
+    expect(s.schemaVersion).toBe(6);
     expect(s.presets.find((p) => p.id === 'a')!.defaultDepartTime).toBe('08:30');
     expect(s.presets.find((p) => p.id === 'b')!.defaultDepartTime).toBe('10:00');
     expect(s.settings.weekSchedule).toEqual(['a', 'a', 'a', 'a', 'a', 'a', 'a']);
@@ -207,5 +207,36 @@ describe('v3 → v4', () => {
       expect(after.bedAt).toEqual(before.bedAt);
       expect(after.wakeFixed).toBe(before.wakeFixed);
     });
+  });
+});
+
+describe('v4 → v5', () => {
+  it('수면 기록과 잠들기 모드 열림이 빈 배열로 생기고 나머지는 그대로', () => {
+    const { sleepLogs, sleepModeOpens, ...rest } = createDefaultState(NOW, 'ios');
+    const v4 = { ...rest, schemaVersion: 4 };
+    expect(migrateState(v4, 4)).toEqual({ ...rest, schemaVersion: 6, dinoTaps: 0, sleepLogs: [], sleepModeOpens: [] });
+  });
+
+  it('v1 데이터도 v6까지 한 번에 올라간다', () => {
+    const s = migrateState(v1(10), 1);
+    expect(s).toMatchObject({ schemaVersion: 6, dinoTaps: 0, sleepLogs: [], sleepModeOpens: [] });
+  });
+});
+
+describe('v5 → v6', () => {
+  it('dinoTaps 0이 생기고 sleepLogs·sleepModeOpens는 그대로', () => {
+    const base = createDefaultState(NOW, 'ios');
+    const v5 = {
+      ...base,
+      schemaVersion: 5,
+      sleepLogs: [{ date: '2026-12-05', sleptAt: '2026-12-04T14:00:00.000Z', wokeAt: '2026-12-04T22:00:00.000Z', source: 'confirmed' }],
+      sleepModeOpens: ['2026-12-05T13:00:00.000Z'],
+    } as any;
+    delete v5.dinoTaps;
+    const s = migrateState(v5, 5);
+    expect(s.schemaVersion).toBe(6);
+    expect(s.dinoTaps).toBe(0);
+    expect(s.sleepLogs).toEqual(v5.sleepLogs);
+    expect(s.sleepModeOpens).toEqual(v5.sleepModeOpens);
   });
 });

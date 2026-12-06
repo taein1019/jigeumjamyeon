@@ -41,7 +41,7 @@ export function createDefaultPreset(now: Date, name = '평일 출근'): Preset {
 export function createDefaultState(now: Date, platform: string): PersistedState {
   const preset = createDefaultPreset(now);
   return {
-    schemaVersion: 4,
+    schemaVersion: 6,
     presets: [preset],
     settings: {
       activePresetId: preset.id,
@@ -62,5 +62,8 @@ export function createDefaultState(now: Date, platform: string): PersistedState 
       targetSleepMin: DEFAULT_TARGET_SLEEP_MIN,
     },
     alarmLogs: [],
+    sleepLogs: [],
+    sleepModeOpens: [],
+    dinoTaps: 0,
   };
 }

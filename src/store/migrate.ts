@@ -3,6 +3,8 @@
  * v1 → v2: 취침 알림을 "켜기/끄기"와 "알림 시점"으로 나눔, 목표 수면 범위 6~9시간.
  * v2 → v3: 잠들기 모드 소리·타이머 설정 추가.
  * v3 → v4: 요일표(weekSchedule)와 그 밤 예외(nightOverride). 날짜 없는 메인 출발·기상 시각은 없앤다.
+ * v4 → v5: 수면 기록(sleepLogs)과 잠들기 모드 열림 시각(sleepModeOpens).
+ * v5 → v6: 공룡 누른 횟수(dinoTaps).
  */
 import { addDays } from 'date-fns';
 
@@ -12,7 +14,7 @@ import { resolveDepartAt, resolveWakeAt } from '@/lib/sleepCalc';
 import { TARGET_SLEEP_MAX, TARGET_SLEEP_MIN } from './defaults';
 import type { NightOverride, PersistedState, Preset } from './types';
 
-export const STORE_VERSION = 4;
+export const STORE_VERSION = 6;
 
 const clampTarget = (m: number) => Math.min(TARGET_SLEEP_MAX, Math.max(TARGET_SLEEP_MIN, m));
 
@@ -44,6 +46,8 @@ export function migrateState(persisted: any, fromVersion: number, now: Date = ne
     };
   }
   if (fromVersion < 4) s = toV4(s, now);
+  if (fromVersion < 5) s = { ...s, schemaVersion: 5, sleepLogs: [], sleepModeOpens: [] };
+  if (fromVersion < 6) s = { ...s, schemaVersion: 6, dinoTaps: 0 };
   return s as PersistedState;
 }
 

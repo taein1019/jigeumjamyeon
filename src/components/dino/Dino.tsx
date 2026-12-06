@@ -30,7 +30,7 @@ export interface DinoProps {
 /**
  * 메인 화면의 아기 공룡. 부위별 그림(머리·팔·꼬리·눈꺼풀)을 겹쳐 따로 움직인다.
  * "동작 줄이기"에서는 움직이지 않고 첫 모습으로 멈춘다(Z는 보이게).
- * 같은 정보를 히어로 문장이 읽어주므로 VoiceOver에서는 숨긴다.
+ * 같은 정보를 히어로 문장이 읽어주므로 VoiceOver에서는 숨긴다 — 버튼 이름은 감싼 쪽이 준다.
  */
 export function Dino({ mood, height, testID = 'dino' }: DinoProps) {
   const s = height / ART_H;

@@ -11,6 +11,7 @@ import { createDefaultState } from './defaults';
 import { migrateState, STORE_VERSION } from './migrate';
 import * as routine from './routineActions';
 import * as settings from './settingsActions';
+import * as sleepLog from './sleepLogActions';
 import type {
   AlarmLog,
   AlarmMethod,
@@ -18,6 +19,7 @@ import type {
   HHmm,
   PersistedState,
   PrepItem,
+  SleepLogSource,
   SleepSoundChoice,
   SleepTimerMin,
   ThemeMode,
@@ -71,6 +73,13 @@ interface AppActions {
 
   addAlarmLog: (log: AlarmLog) => void;
   cancelAlarmLog: (id: string) => void;
+
+  recordSleepModeOpen: () => void;
+  recordDinoTap: () => void;
+  /** date는 깬 날짜(로컬 yyyy-MM-dd) */
+  saveSleepLog: (date: string, sleptAt: Date, wokeAt: Date, source: SleepLogSource) => void;
+  skipSleepLog: (date: string) => void;
+  deleteSleepLog: (date: string) => void;
 }
 
 export type AppState = PersistedState & AppActions;
@@ -131,6 +140,13 @@ export const useAppStore = create<AppState>()(
 
       addAlarmLog: (log) => set((s) => actions.addAlarmLog(s, log)),
       cancelAlarmLog: (id) => set((s) => actions.cancelAlarmLog(s, id, new Date())),
+
+      recordDinoTap: () => set((s) => actions.recordDinoTap(s)),
+      recordSleepModeOpen: () => set((s) => sleepLog.recordSleepModeOpen(s, new Date())),
+      saveSleepLog: (date, sleptAt, wokeAt, source) =>
+        set((s) => sleepLog.saveSleepLog(s, date, sleptAt, wokeAt, source, new Date())),
+      skipSleepLog: (date) => set((s) => sleepLog.skipSleepLog(s, date, new Date())),
+      deleteSleepLog: (date) => set((s) => sleepLog.deleteSleepLog(s, date)),
     }),
     {
       name: STORAGE_KEY,
@@ -143,6 +159,9 @@ export const useAppStore = create<AppState>()(
         settings: s.settings,
         lastInput: s.lastInput,
         alarmLogs: s.alarmLogs,
+        sleepLogs: s.sleepLogs,
+        sleepModeOpens: s.sleepModeOpens,
+        dinoTaps: s.dinoTaps,
       }),
     },
   ),

@@ -13,6 +13,10 @@ import { useBedtimeReminderSync } from '@/features/reminder/useBedtimeReminder';
 import { useAppStore, useStoreHydrated } from '@/store/useAppStore';
 import { fontAssets } from '@/theme/fonts';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
+import { initWidgets } from '@/widgets';
+import { useWidgetSync } from '@/widgets/useWidgetSync';
+
+initWidgets();
 
 installForegroundHandler();
 
@@ -51,6 +55,8 @@ function ThemedStack() {
         <Stack.Screen name="presets" options={{ ...sheet, sheetAllowedDetents: PRESETS_DETENTS }} />
         <Stack.Screen name="night-routine" options={{ ...sheet, sheetAllowedDetents: PRESETS_DETENTS }} />
         <Stack.Screen name="target-sleep" options={{ ...sheet, sheetAllowedDetents: 'fitToContents' }} />
+        <Stack.Screen name="sleep-log" options={{ ...sheet, sheetAllowedDetents: PRESETS_DETENTS }} />
+        <Stack.Screen name="sleep-log-edit" options={{ ...sheet, sheetAllowedDetents: 'fitToContents' }} />
         <Stack.Screen name="choose" options={{ ...sheet, sheetAllowedDetents: PRESETS_DETENTS }} />
         <Stack.Screen name="onboarding" options={{ animation: 'fade', gestureEnabled: false }} />
         {/* 잠들기 모드 — 어두운 전체 화면이 페이드로 열리고, 그만하기·뒤로 가기로만 닫는다 */}
@@ -66,6 +72,7 @@ function ThemedStack() {
 
 export default function RootLayout() {
   useBedtimeTap();
+  useWidgetSync();
   const [fontsLoaded] = useFonts(fontAssets);
   const hydrated = useStoreHydrated();
   const themeMode = useAppStore((s) => s.settings.themeMode);

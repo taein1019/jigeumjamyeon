@@ -111,8 +111,8 @@ describe('보이는 순서 = 하는 순서', () => {
   });
 });
 
-describe('잘게요', () => {
-  it('잘게요를 누르면 /sleep으로 간다', async () => {
+describe('공룡을 눌러 잠들기', () => {
+  it('공룡을 누르면 /sleep으로 간다', async () => {
     await render(<MainScreen />);
     await fireEvent.press(screen.getByTestId('sleep'));
     expect(router.push).toHaveBeenCalledWith('/sleep');
@@ -130,10 +130,15 @@ describe('잘게요', () => {
     expect(router.push).toHaveBeenCalledTimes(2);
   });
 
-  it('늦음(late) 상태에서는 잘게요가 없다', async () => {
+  it('늦음(late) 상태에서도 공룡을 누르면 /sleep으로 간다', async () => {
     jest.setSystemTime(at(8, 20, 2));
     await render(<MainScreen />);
-    expect(screen.queryByTestId('sleep')).toBeNull();
+    await fireEvent.press(screen.getByTestId('sleep'));
+    expect(router.push).toHaveBeenCalledWith('/sleep');
+  });
+
+  it('일하는 날에는 "잘게요" 글자가 없다', async () => {
+    await render(<MainScreen />);
     expect(screen.queryByText('잘게요')).toBeNull();
   });
 });
@@ -373,12 +378,13 @@ describe('쉬는 날 (토·일 쉬는 날)', () => {
     expect(screen.queryByText('오늘은 쉬는 날이에요')).toBeNull();
   });
 
-  it('잠자리 알림 스위치와 잘게요는 그대로', async () => {
+  it('잠자리 알림 스위치는 그대로, 공룡을 누르면 잠들기 모드', async () => {
     jest.setSystemTime(at(22, 0, 5));
     await render(<MainScreen />);
     expect(screen.getByLabelText('자기 10분 전에 알려주기')).toBeTruthy();
     expect(screen.getByTestId('reminder-switch')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: '잘게요' }));
+    expect(screen.queryByText('잘게요')).toBeNull();
+    await fireEvent.press(screen.getByTestId('sleep'));
     expect(router.push).toHaveBeenCalledWith('/sleep');
   });
 

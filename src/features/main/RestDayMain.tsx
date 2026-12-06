@@ -3,15 +3,18 @@ import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppText, Button, ContentColumn, Dino, useToast } from '@/components';
+import { AppText, Button, ContentColumn, useToast } from '@/components';
 import { canCancelAlarm, cancelWakeAlarm } from '@/features/alarm/wakeAlarm';
+import { MorningCard } from '@/features/sleepLog/MorningCard';
+import { WeekRow } from '@/features/sleepLog/WeekRow';
 import { restAlarmLog } from '@/lib/alarmState';
 import { dayPlan, type NightPlan } from '@/lib/night';
 import { formatClock } from '@/lib/timeFormat';
 import { useAppStore } from '@/store/useAppStore';
 import { useTheme } from '@/theme/ThemeProvider';
 
-import { MainHeader, NoteRow, ReminderCard, SleepButton, useCompact } from './MainParts';
+import { DinoButton } from './DinoButton';
+import { MainHeader, NoteRow, ReminderCard, useCompact } from './MainParts';
 
 interface Props {
   night: Extract<NightPlan, { kind: 'rest' }>;
@@ -22,7 +25,7 @@ interface Props {
 }
 
 /**
- * 쉬는 날: 계산 없이 공룡(평온)과 "푹 자요" 한 문장, 잠자리 알림 스위치, 나가는 날로 바꾸기, 잘게요.
+ * 쉬는 날: 계산 없이 공룡(평온)과 "푹 자요" 한 문장, 잠자리 알림 스위치, 나가는 날로 바꾸기. 공룡을 누르면 잠들기 모드.
  * 쉬는 날로 바꾸기 전에 맞춰 둔 알람이 아침에 남아 있으면 알려 준다.
  */
 export function RestDayMain({ night, today, now, openSleep }: Props) {
@@ -69,9 +72,9 @@ export function RestDayMain({ night, today, now, openSleep }: Props) {
       <ScrollView contentContainerStyle={{ paddingHorizontal: t.space.lg, paddingBottom: t.space.lg }}>
         <ContentColumn>
           <View testID="rest-day" style={{ gap }}>
-            <View style={{ alignItems: 'center' }}>
-              <Dino mood="awake" height={compact ? t.size.dinoCompact : t.size.dino} />
-            </View>
+            <MorningCard />
+
+            <DinoButton mood="awake" height={compact ? t.size.dinoCompact : t.size.dino} onPress={openSleep} />
 
             {/* 하나로 묶어 한 문장으로 읽힌다 */}
             <View
@@ -100,6 +103,7 @@ export function RestDayMain({ night, today, now, openSleep }: Props) {
               />
             ) : null}
 
+            <WeekRow compact={compact} />
             <ReminderCard compact={compact} />
           </View>
         </ContentColumn>
@@ -113,7 +117,6 @@ export function RestDayMain({ night, today, now, openSleep }: Props) {
             ) : (
               <Button testID="night-work" variant="secondary" label={workLabel} onPress={goWork} />
             )}
-            <SleepButton onPress={openSleep} />
           </View>
         </ContentColumn>
       </SafeAreaView>

@@ -3,7 +3,7 @@
     "name": "지금 자면",
     "slug": "jigeumjamyeon",
     "scheme": "jigeumjamyeon",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -53,7 +53,31 @@
           "enableBackgroundPlayback": true
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "SleepNow",
+              "displayName": "지금 자면",
+              "description": "지금 자면 몇 시간 잘 수 있는지 보여 줘요",
+              "android": {
+                "minWidth": 250
+              },
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryRectangular",
+                  "accessoryInline"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

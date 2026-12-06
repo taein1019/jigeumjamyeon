@@ -43,6 +43,7 @@ export default function SleepScreen() {
   const alarm = useWakeAlarm(result, now, result?.prepTotalMin ?? 0, { quiet: true });
   const permission = useAlarmPermission(settings.alarmMethod);
   const setSleepSound = useAppStore((s) => s.setSleepSound);
+  const recordSleepModeOpen = useAppStore((s) => s.recordSleepModeOpen);
   const setSleepTimer = useAppStore((s) => s.setSleepTimer);
   // 알람을 맞춰 두었으면 소리는 그 1분 전까지 끝난다 (알림 방식 알람이 소리에 묻히지 않게)
   const sound = useSleepSound({
@@ -52,6 +53,11 @@ export default function SleepScreen() {
   });
   const { step, runId, again } = useBreathing();
   const done = step.phase === 'done';
+
+  // 아침 수면 기록의 잠든 시각 후보 — 열 때 한 번만 남긴다
+  useEffect(() => {
+    recordSleepModeOpen();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Android 뒤로 가기 = 그만하기 (소리는 화면이 닫히며 멈춘다)
   useEffect(() => {

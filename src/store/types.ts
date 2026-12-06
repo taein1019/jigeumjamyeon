@@ -78,9 +78,21 @@ export interface LastInput {
 }
 
 export interface PersistedState {
-  schemaVersion: 4;
+  schemaVersion: 6;
   presets: Preset[];
   settings: Settings;
   lastInput: LastInput;
   alarmLogs: AlarmLog[];
+  /** 깬 날짜별 수면 기록, 날짜 내림차순 */
+  sleepLogs: SleepLogEntry[];
+  /** 잠들기 모드를 연 시각(ISO), 최근 것이 앞, 최근 5개만 */
+  sleepModeOpens: string[];
+  /** 메인 화면 공룡을 누른 횟수 (말풍선 안내를 숨길 때까지만 센다) */
+  dinoTaps: number;
 }
+
+export type SleepLogSource = 'confirmed' | 'edited' | 'manual';
+/** 깬 날짜(로컬 yyyy-MM-dd)별 수면 기록. 건너뛰기는 그날 아침 카드를 다시 띄우지 않기 위한 표시 */
+export type SleepLogEntry =
+  | { date: string; sleptAt: string; wokeAt: string; source: SleepLogSource }
+  | { date: string; skipped: true };

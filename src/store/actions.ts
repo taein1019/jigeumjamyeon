@@ -1,6 +1,7 @@
 /**
  * 상태 변경 로직 — 순수 함수 (state → 새 state). 저장소(zustand)와 분리해서 테스트한다.
  */
+import { DINO_HINT_TAPS } from '@/lib/dinoHint';
 import { dayPlan, resolveNight, toDateKey, type NightInput } from '@/lib/night';
 import { parseHHmm, resolveDepartAt } from '@/lib/sleepCalc';
 
@@ -151,4 +152,9 @@ export function resetNightDepart(state: PersistedState): PersistedState {
 /** 그 밤 예외를 지운다 (루틴 시간으로 돌리기 · 원래대로 나가요) */
 export function clearNightOverride(state: PersistedState): PersistedState {
   return withOverride(state, null);
+}
+
+/** 공룡을 한 번 눌렀다 — DINO_HINT_TAPS에서 멈춘다. */
+export function recordDinoTap(state: PersistedState): PersistedState {
+  return { ...state, dinoTaps: Math.min(DINO_HINT_TAPS, state.dinoTaps + 1) };
 }

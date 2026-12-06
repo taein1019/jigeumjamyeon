@@ -3,7 +3,7 @@ import { Check, Pencil } from 'lucide-react-native';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AppText, Button, ContentColumn, Dino, Icon, ListRow, RollingText, StatusPill } from '@/components';
+import { AppText, Button, ContentColumn, Icon, ListRow, RollingText, StatusPill } from '@/components';
 import { useAlarmPermission } from '@/features/alarm/useAlarmPermission';
 import { PERMISSION_GUIDE, showPermissionGuide, useWakeAlarm } from '@/features/alarm/useWakeAlarm';
 import {
@@ -13,6 +13,8 @@ import {
   wakeTimeToSave,
 } from '@/features/departPicker/openDepartPicker';
 import { useSetNightDepart } from '@/features/departPicker/useSetNightDepart';
+import { MorningCard } from '@/features/sleepLog/MorningCard';
+import { WeekRow } from '@/features/sleepLog/WeekRow';
 import { dinoMood } from '@/lib/dinoMood';
 import type { MainViewModel } from '@/lib/mainViewModel';
 import { dayPlan, toDateKey, type NightPlan } from '@/lib/night';
@@ -22,7 +24,8 @@ import type { Settings as AppSettings } from '@/store/types';
 import { useAppStore } from '@/store/useAppStore';
 import { useTheme } from '@/theme/ThemeProvider';
 
-import { MainHeader, NoteRow, ReminderCard, SleepButton, useCardStyle, useCompact } from './MainParts';
+import { DinoButton } from './DinoButton';
+import { MainHeader, NoteRow, ReminderCard, useCardStyle, useCompact } from './MainParts';
 
 interface WorkDayProps {
   vm: MainViewModel;
@@ -95,6 +98,8 @@ export function WorkDayMain({ vm, result, now, night, settings, openSleep }: Wor
       <ScrollView contentContainerStyle={{ paddingHorizontal: t.space.lg, paddingBottom: t.space.lg }}>
         <ContentColumn>
           <View style={{ gap }}>
+            <MorningCard />
+
             {/* 출발 줄 — 줄 전체가 버튼 */}
             <Pressable
               testID="depart"
@@ -143,13 +148,12 @@ export function WorkDayMain({ vm, result, now, night, settings, openSleep }: Wor
               />
             ) : null}
 
-            {/* 아기 공룡 — 누울 시간이 다가오면 졸고, 지나면 피곤해하다 화낸다 (VoiceOver에서는 숨김) */}
-            <View style={{ alignItems: 'center' }}>
-              <Dino
-                mood={dinoMood(result.untilBedMin, vm.tone)}
-                height={compact ? t.size.dinoCompact : t.size.dino}
-              />
-            </View>
+            {/* 아기 공룡 — 누울 시간이 다가오면 졸고, 지나면 피곤해하다 화낸다. 누르면 잠들기 모드 */}
+            <DinoButton
+              mood={dinoMood(result.untilBedMin, vm.tone)}
+              height={compact ? t.size.dinoCompact : t.size.dino}
+              onPress={openSleep}
+            />
 
             {/* 히어로 — 하나로 묶어 한 문장으로 읽힌다 */}
             <View
@@ -228,6 +232,7 @@ export function WorkDayMain({ vm, result, now, night, settings, openSleep }: Wor
               </AppText>
             ) : null}
 
+            <WeekRow compact={compact} />
             <ReminderCard compact={compact} />
           </View>
         </ContentColumn>
@@ -280,8 +285,6 @@ export function WorkDayMain({ vm, result, now, night, settings, openSleep }: Wor
                 onPress={permission === 'denied' ? showPermissionGuide : alarm.set}
               />
             )}
-
-            {!late ? <SleepButton onPress={openSleep} /> : null}
 
             <Button
               testID="night-rest"

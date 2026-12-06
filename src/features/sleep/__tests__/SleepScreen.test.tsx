@@ -77,6 +77,7 @@ const dino = (pose: string) => screen.queryByTestId(`dino-${pose}`, { includeHid
 const button = (name: string) => screen.getByRole('button', { name });
 
 describe('숨쉬기', () => {
+  // 60초를 가짜 타이머로 돌리면서 애니메이션 프레임을 하나하나 처리해서, 전체 테스트를 함께 돌릴 때 5초를 넘긴다
   it('들어오면 들이쉬어요·6번 남았어요, 60초 뒤 잘 자요와 한 번 더', async () => {
     await render(<SleepScreen />);
     expect(screen.getByRole('header', { name: '잠들기 모드. 공룡과 함께 천천히 숨쉬어요' })).toBeTruthy();
@@ -105,7 +106,7 @@ describe('숨쉬기', () => {
     expect(screen.getByText('6번 남았어요')).toBeTruthy();
     expect(dino('breathing')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '한 번 더' })).toBeNull();
-  });
+  }, 20_000);
 
   it('숨쉬는 동안만 화면을 켜 둔다', async () => {
     await render(<SleepScreen />);
@@ -118,7 +119,7 @@ describe('숨쉬기', () => {
 
     await fireEvent.press(button('한 번 더'));
     expect(activate).toHaveBeenCalledTimes(2);
-  });
+  }, 20_000); // 위 테스트처럼 60초를 가짜 타이머로 돌려서 전체 실행 때 5초를 넘긴다
 
   it('unmount하면 화면 켜 두기를 푼다', async () => {
     const { unmount } = await render(<SleepScreen />);
@@ -289,5 +290,23 @@ describe('쉬는 날', () => {
     expect(screen.queryByText(/깨워 드려요|알람이 아직 없어요|알람을 다시 맞춰야 해요/)).toBeNull();
     expect(screen.getByText('잠들기 모드')).toBeTruthy();
     expect(sound).toHaveBeenLastCalledWith(expect.objectContaining({ alarmAt: null }));
+  });
+});
+
+describe('열림 기록', () => {
+  it('화면을 열면 지금 시각이 sleepModeOpens 맨 앞에 한 번 기록된다', async () => {
+    const { rerender } = await render(
+      <ToastProvider>
+        <SleepScreen />
+      </ToastProvider>,
+    );
+    expect(useAppStore.getState().sleepModeOpens).toEqual([at(22, 0).toISOString()]);
+    await advance(5000);
+    await rerender(
+      <ToastProvider>
+        <SleepScreen />
+      </ToastProvider>,
+    );
+    expect(useAppStore.getState().sleepModeOpens).toHaveLength(1);
   });
 });
