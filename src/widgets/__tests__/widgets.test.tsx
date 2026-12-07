@@ -5,8 +5,8 @@ import { initWidgets, pushSnapshot, pushTimeline, reportWidgetError } from '..';
 
 describe('widgets 래퍼', () => {
   it('Jest에서는 라이브러리를 부르지 않고 오류도 던지지 않는다', () => {
-    const { presets, settings, lastInput } = useAppStore.getState();
-    const props = widgetPropsAt(new Date(), { presets, settings, lastInput });
+    const { presets, settings, lastInput, sleepLogs } = useAppStore.getState();
+    const props = widgetPropsAt(new Date(), { presets, settings, lastInput, sleepLogs });
     expect(() => {
       initWidgets();
       pushTimeline([{ date: new Date(), props }]);

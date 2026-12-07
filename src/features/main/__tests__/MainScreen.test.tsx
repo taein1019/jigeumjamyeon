@@ -130,7 +130,7 @@ describe('공룡을 눌러 잠들기', () => {
     expect(router.push).toHaveBeenCalledTimes(2);
   });
 
-  it('늦음(late) 상태에서도 공룡을 누르면 /sleep으로 간다', async () => {
+  it('기상 시각이 지난 아침(08:20)에도 공룡을 누르면 /sleep으로 간다', async () => {
     jest.setSystemTime(at(8, 20, 2));
     await render(<MainScreen />);
     await fireEvent.press(screen.getByTestId('sleep'));
@@ -181,17 +181,22 @@ describe('상태별 표시 — 골격은 유지, 내용만 바뀐다', () => {
     expect(label('지금 자면 4시간 10분 잘 수 있어요. 잠이 많이 부족해요. 바로 누워요')).toBeTruthy();
   });
 
-  it('late (08:20): 늦는 시간 + 나가는 시간 바꾸기, 출발·준비 줄은 그대로', async () => {
+  it('기상 시각(07:55)이 지난 아침(08:20): "늦어요" 대신 다음 밤(내일)을 보여 준다', async () => {
     jest.setSystemTime(at(8, 20, 2));
     await render(<MainScreen />);
-    expect(label('25분 늦어요. 준비 시간이 출발까지 남은 시간보다 길어요')).toBeTruthy();
+    expect(screen.getByText('내일 오전 9:00에 나가요')).toBeTruthy();
+    expect(screen.queryByLabelText(/늦어요/)).toBeNull();
+    expect(screen.queryByRole('button', { name: '나가는 시간 바꾸기' })).toBeNull();
+    expect(screen.getByRole('button', { name: '오전 7:55에 깨워주세요' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '내일은 쉬어요' })).toBeTruthy();
+  });
+
+  it('기상 시각 전(07:30)이라도 아침 카드를 건너뛰면(=일어남) 다음 밤으로 넘어간다', async () => {
+    jest.setSystemTime(at(7, 30, 2));
+    await render(<MainScreen />);
     expect(screen.getByText('오늘 오전 9:00에 나가요')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '준비 시간, 1시간 5분' })).toBeTruthy();
-    expect(screen.queryByTestId('bed-row')).toBeNull();
-    expect(screen.getByRole('button', { name: '나가는 시간 바꾸기' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: '준비 시간 줄이기' }));
-    expect(router.push).toHaveBeenCalledWith('/routine');
-    expect(screen.queryByTestId('alarm')).toBeNull();
+    await fireEvent.press(screen.getByTestId('morning-skip'));
+    expect(screen.getByText('내일 오전 9:00에 나가요')).toBeTruthy();
   });
 });
 
@@ -204,7 +209,7 @@ describe('아기 공룡 (누울 시각 밤 12:10)', () => {
     ['00:40 30분 지남 → 폰 보며 졸기', at(0, 40, 2), 'tired'],
     ['01:20 70분 지남 → 화남', at(1, 20, 2), 'angry'],
     ['03:30 잠이 많이 부족 → 화남', at(3, 30, 2), 'angry'],
-    ['08:20 이미 늦음 → 화남', at(8, 20, 2), 'angry'],
+    ['08:20 기상 뒤 → 다음 밤이라 여유 (손 흔들기)', at(8, 20, 2), 'awake'],
   ])('%s', async (_name, now, mood) => {
     jest.setSystemTime(now);
     await render(<MainScreen />);
@@ -429,17 +434,6 @@ describe('그 밤만 바꾸기', () => {
     expect(store().settings.activePresetId).toBe(first);
     await render(<MainScreen />);
     await fireEvent.press(screen.getByTestId('prep-row'));
-    expect(store().settings.activePresetId).toBe(b);
-    expect(router.push).toHaveBeenCalledWith('/routine');
-  });
-
-  it('늦음(late)의 준비 시간 줄이기도 그 밤 루틴을 연다', async () => {
-    const first = store().presets[0].id;
-    const b = store().duplicatePreset(first);
-    store().setWeekday(3, b);
-    jest.setSystemTime(at(8, 20, 2));
-    await render(<MainScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: '준비 시간 줄이기' }));
     expect(store().settings.activePresetId).toBe(b);
     expect(router.push).toHaveBeenCalledWith('/routine');
   });

@@ -1,8 +1,9 @@
 /**
  * 상태 변경 로직 — 순수 함수 (state → 새 state). 저장소(zustand)와 분리해서 테스트한다.
  */
+import { currentNight } from '@/lib/currentNight';
 import { DINO_HINT_TAPS } from '@/lib/dinoHint';
-import { dayPlan, resolveNight, toDateKey, type NightInput } from '@/lib/night';
+import { dayPlan, toDateKey, type NightInput } from '@/lib/night';
 import { parseHHmm, resolveDepartAt } from '@/lib/sleepCalc';
 
 import { ALARM_LOG_LIMIT, TARGET_SLEEP_MAX, TARGET_SLEEP_MIN } from './defaults';
@@ -98,7 +99,7 @@ export function setNightDepart(state: PersistedState, now: Date, departTime: HHm
   const date = toDateKey(departAt);
   const input = nightInput(state);
   const plan = dayPlan(departAt, input);
-  const night = resolveNight(now, input);
+  const night = currentNight(now, state);
   const presetId =
     plan.kind === 'work' ? plan.presetId : night.kind === 'work' ? night.presetId : state.settings.activePresetId;
   const wakeTime = workOverrideOn(state, date)?.wakeTime;
@@ -116,7 +117,7 @@ export function setNightDepart(state: PersistedState, now: Date, departTime: HHm
 /** 기상 시각을 직접 정한다(null이면 자동으로). 지금 결과가 쉬는 날이면 아무것도 안 한다. */
 export function setNightWake(state: PersistedState, now: Date, wakeTime: HHmm | null): PersistedState {
   if (wakeTime !== null) parseHHmm(wakeTime); // 형식 검증
-  const night = resolveNight(now, nightInput(state));
+  const night = currentNight(now, state);
   if (night.kind === 'rest') return state;
   const { wakeTime: _old, ...base } = workOverrideOn(state, night.date) ?? {
     date: night.date,
@@ -128,7 +129,7 @@ export function setNightWake(state: PersistedState, now: Date, wakeTime: HHmm | 
 
 /** "내일은 쉬어요" — 지금 결과가 출근일 때만, 그 날짜를 쉬는 날로. */
 export function setNightRest(state: PersistedState, now: Date): PersistedState {
-  const night = resolveNight(now, nightInput(state));
+  const night = currentNight(now, state);
   if (night.kind === 'rest') return state;
   return withOverride(state, { date: night.date, kind: 'rest' });
 }
@@ -136,7 +137,7 @@ export function setNightRest(state: PersistedState, now: Date): PersistedState {
 /** "내일은 나가요" — 지금 결과가 쉬는 날일 때만, 그 날짜를 그 루틴(기본 나가는 시간)으로. */
 export function setNightWork(state: PersistedState, now: Date, presetId: string): PersistedState {
   if (!state.presets.some((p) => p.id === presetId)) return state;
-  const night = resolveNight(now, nightInput(state));
+  const night = currentNight(now, state);
   if (night.kind === 'work') return state;
   return withOverride(state, { date: night.date, kind: 'work', presetId });
 }

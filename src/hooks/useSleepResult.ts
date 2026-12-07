@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { resolveNight } from '@/lib/night';
+import { currentNight } from '@/lib/currentNight';
 import { calcNightResult } from '@/lib/nightResult';
 import { useAppStore } from '@/store/useAppStore';
 
@@ -17,12 +17,14 @@ export function useSleepResult() {
   const presets = useAppStore((s) => s.presets);
   const settings = useAppStore((s) => s.settings);
   const lastInput = useAppStore((s) => s.lastInput);
+  const sleepLogs = useAppStore((s) => s.sleepLogs);
 
+  // 이미 일어난 아침(기상 시각이 지났거나 그날 기록이 있으면)은 다음 밤을 보여 준다
   const night = useMemo(
-    () => resolveNight(now, { presets, weekSchedule: settings.weekSchedule, nightOverride: lastInput.nightOverride }),
-    [now, presets, settings.weekSchedule, lastInput.nightOverride],
+    () => currentNight(now, { presets, settings, lastInput, sleepLogs }),
+    [now, presets, settings, lastInput, sleepLogs],
   );
-  // 쉬는 날이 아니면 resolveNight가 있는 루틴만 돌려준다
+  // 쉬는 날이 아니면 currentNight가 있는 루틴만 돌려준다
   const preset = night.kind === 'work' ? (presets.find((p) => p.id === night.presetId) ?? null) : null;
 
   const result = useMemo(

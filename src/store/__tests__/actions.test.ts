@@ -215,6 +215,12 @@ describe('setNightWake', () => {
     expect(setNightWake(s, at(5, 13), '08:00')).toBe(s);
   });
 
+  it('기상 시각이 지난 아침(목 06:40)에는 다음 밤(금)의 기상 시각을 정한다', () => {
+    expect(override(setNightWake(week(), at(3, 6, 40), '06:00'))).toEqual({
+      date: '2026-12-04', kind: 'work', presetId: 'p', wakeTime: '06:00',
+    });
+  });
+
   it('잘못된 형식은 에러', () => {
     expect(() => setNightWake(week(), THU_23, '6:00')).toThrow();
   });
@@ -245,6 +251,15 @@ describe('setNightRest / setNightWork', () => {
     const s = week();
     expect(setNightWork(s, THU_23, 'q')).toBe(s);
     expect(setNightWork(s, at(5, 13), 'nope')).toBe(s);
+  });
+
+  it('기상 시각(06:25)이 지난 목 06:40: 쉬어요는 화면에 보이는 다음 밤(금)에', () => {
+    expect(override(setNightRest(week(), at(3, 6, 40)))).toEqual({ date: '2026-12-04', kind: 'rest' });
+  });
+
+  it('그날 아침 기록이 있으면 기상 시각 전(목 06:10)이라도 다음 밤(금)에', () => {
+    const s = { ...week(), sleepLogs: [{ date: '2026-12-03', skipped: true as const }] };
+    expect(override(setNightRest(s, at(3, 6, 10)))).toEqual({ date: '2026-12-04', kind: 'rest' });
   });
 
   it('쉬는 날을 출근으로 바꾼 예외에서 다시 쉬어요 → 요일표와 같으므로 예외 삭제', () => {

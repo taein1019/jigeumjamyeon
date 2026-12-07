@@ -103,6 +103,8 @@ describe.each([
     ['use24h', () => useAppStore.setState((s) => ({ settings: { ...s.settings, use24h: !s.settings.use24h } }))],
     ['cycleMode', () => useAppStore.setState((s) => ({ settings: { ...s.settings, cycleMode: !s.settings.cycleMode } }))],
     ['onboardingDone', () => useAppStore.setState((s) => ({ settings: { ...s.settings, onboardingDone: !s.settings.onboardingDone } }))],
+    // 그날 아침 기록이 생기면 위젯도 다음 밤으로 넘어간다
+    ['sleepLogs', () => useAppStore.setState((s) => ({ sleepLogs: [...s.sleepLogs] }))],
   ])('%s가 바뀌면 부른다', async (_name, change) => {
     await renderHook(() => useWidgetSync());
     pushed.mockClear();
@@ -129,12 +131,12 @@ describe.each([
     expect(reported).toHaveBeenCalledTimes(3);
   });
 
-  it('관계없는 값(sleepLogs)이 바뀌면 부르지 않는다', async () => {
+  it('관계없는 값(sleepModeOpens·alarmLogs)이 바뀌면 부르지 않는다', async () => {
     await renderHook(() => useWidgetSync());
     pushed.mockClear();
     await act(async () => {
-      useAppStore.setState((s) => ({ sleepLogs: { ...s.sleepLogs } }));
       useAppStore.setState((s) => ({ sleepModeOpens: [...s.sleepModeOpens] }));
+      useAppStore.setState((s) => ({ alarmLogs: [...s.alarmLogs] }));
       jest.advanceTimersByTime(2000);
     });
     expect(pushed).not.toHaveBeenCalled();

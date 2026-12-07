@@ -1,8 +1,10 @@
-import { addMinutes, set } from 'date-fns';
+import { set } from 'date-fns';
 
 import type { PersistedState } from '@/store/types';
 
-import { REST_DAY_CUTOFF_HOUR, resolveNight, type NightPlan } from './night';
+import { currentNight } from './currentNight';
+import { DAYTIME_LABEL, isDaytime } from './daytime';
+import { REST_DAY_CUTOFF_HOUR, type NightPlan } from './night';
 import { calcNightResult } from './nightResult';
 import { dinoMood, type DinoMood } from './dinoMood';
 import { getSleepTone, toneColor } from './sleepTone';
@@ -41,7 +43,7 @@ const WIDGET_NEAR_HOURS = 24;
 /** 시간표 전체 길이. WidgetKit은 마지막 칸을 계속 보여 주므로 앱을 사흘 안 열어도 맞는 값이 나온다 */
 const WIDGET_HORIZON_HOURS = 72;
 
-type WidgetState = Pick<PersistedState, 'presets' | 'settings' | 'lastInput'>;
+type WidgetState = Pick<PersistedState, 'presets' | 'settings' | 'lastInput' | 'sleepLogs'>;
 
 const NO_DATA = '앱을 열어 나가는 시간을 정해요';
 const REST_BIG = '내일은 쉬는 날이에요';
@@ -79,12 +81,9 @@ function restNightEnd(date: string): Date {
   return set(new Date(date + 'T00:00'), { hours: REST_DAY_CUTOFF_HOUR, minutes: 0, seconds: 0, milliseconds: 0 });
 }
 
+/** 앱과 같은 밤: 이미 일어난 아침(기상 시각이 지났거나 그날 기록이 있으면)은 다음 밤 */
 function nightOf(at: Date, state: WidgetState): NightPlan {
-  return resolveNight(at, {
-    presets: state.presets,
-    weekSchedule: state.settings.weekSchedule,
-    nightOverride: state.lastInput.nightOverride,
-  });
+  return currentNight(at, state);
 }
 
 function resultOf(at: Date, night: NightPlan, state: WidgetState) {
@@ -128,6 +127,26 @@ export function widgetPropsAt(at: Date, state: WidgetState, dinoDir = ''): Widge
   const hm = `${Math.floor(sleepMin / 60)}:${String(sleepMin % 60).padStart(2, '0')}`;
   const sleepTone = getSleepTone(r.sleepNowMin, state.lastInput.targetSleepMin, late);
   const tone = toneColor(sleepTone);
+  const bedClock = formatClock(r.bedAt, { use24h });
+  // 앱 히어로와 같은 규칙: 낮(누울 시각까지 3시간 넘게)에는 큰 시간 대신 누울 시각
+  if (isDaytime(r)) {
+    const bedLine = `${DAYTIME_LABEL} ${bedClock}`;
+    return {
+      kind: 'work',
+      tone,
+      title: DAYTIME_LABEL,
+      big: bedClock,
+      sub: wakeClock,
+      rect1: bedLine,
+      rect2: wakeClock,
+      inline: bedLine,
+      bed: `${bedClock}까지 누워요`,
+      wake: wakeClock,
+      nightDate: night.date,
+      staleAt: r.wakeAt.toISOString(),
+      dinoImage: dino(dinoMood(r.untilBedMin, sleepTone)),
+    };
+  }
 
   return {
     kind: 'work',
@@ -138,7 +157,7 @@ export function widgetPropsAt(at: Date, state: WidgetState, dinoDir = ''): Widge
     rect1: late ? lateText : `${TITLE} ${dur}`,
     rect2: wakeClock,
     inline: late ? lateText : `${TITLE} ${hm}`,
-    bed: `${formatClock(r.bedAt, { use24h })}까지 누워요`,
+    bed: `${bedClock}까지 누워요`,
     wake: wakeClock,
     nightDate: night.date,
     staleAt: r.wakeAt.toISOString(),
@@ -184,19 +203,10 @@ export function buildWidgetTimeline(
 
 /**
  * Android는 시간표를 못 쓰므로 값 하나만. 끝이 아직 안 온 다음 밤을 보여 준다:
- * 출근 밤의 기상 시각이 지났으면(아침에 깨서 출발 전) 다음 밤을 그 밤 출발 1분 뒤 기준으로 잡는다.
- * 쉬는 날은 resolveNight가 정오에 다음 밤으로 넘긴다.
+ * 출근 밤은 기상 시각에, 쉬는 밤은 정오에 끝나므로(currentNight) 지금 시각의 값이 곧 그 밤이다.
  */
 export function androidSnapshot(now: Date, state: WidgetState, dinoDir = ''): WidgetProps {
-  const props = pickAndroidProps(now, state);
+  const props = widgetPropsAt(now, state);
   // 한 장을 몇 시간 보여 주므로 표정은 시각과 무관하게 고정: 출근 밤 sleepy, 그 밖 awake
   return { ...props, dinoImage: widgetDinoUri(dinoDir, props.kind === 'work' ? 'sleepy' : 'awake') };
-}
-
-function pickAndroidProps(now: Date, state: WidgetState): WidgetProps {
-  const props = widgetPropsAt(now, state);
-  if (props.kind !== 'work' || new Date(props.staleAt).getTime() > now.getTime()) return props;
-  const night = nightOf(now, state);
-  if (night.kind !== 'work') return props;
-  return widgetPropsAt(addMinutes(night.departAt, 1), state);
 }

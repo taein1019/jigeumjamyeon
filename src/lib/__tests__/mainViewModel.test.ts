@@ -28,6 +28,35 @@ function vm(
   });
 }
 
+describe('낮 — 누울 시각(밤 12:10)까지 3시간 넘게 남으면 큰 시간 대신 누울 시각', () => {
+  it('14:00: 히어로는 누울 시각, 자려면 줄은 겹치므로 목표 수면 줄로 (목표 수면 시트로 가는 길은 남긴다)', () => {
+    const v = vm(at(2026, 12, 1, 14, 0), { cycleMode: true });
+    expect(v.tone).toBe('good');
+    expect(v.hero).toEqual({
+      label: '누울 시간',
+      value: '밤 12:10',
+      pill: '7시간 30분 자려면 이때 누워요',
+      a11y: '누울 시간, 밤 12시 10분. 7시간 30분 자려면 이때 누워요',
+    });
+    expect(v.bed).toEqual({ label: '목표 수면', value: '7시간 30분', tone: null, a11y: '목표 수면, 7시간 30분' });
+    expect(v.cycleHint).toBeUndefined();
+    expect(v.wake?.value).toBe('오전 7:55');
+    expect(v.depart.text).toBe('내일 오전 9:00에 나가요');
+  });
+
+  it('경계: 21:09(181분 전)은 낮, 21:10(180분 전)부터는 "지금 자면"', () => {
+    expect(vm(at(2026, 12, 1, 21, 9)).hero.label).toBe('누울 시간');
+    const v = vm(at(2026, 12, 1, 21, 10));
+    expect(v.hero.label).toBe('지금 자면');
+    expect(v.hero.value).toBe('10시간 30분');
+    expect(v.bed?.value).toBe('밤 12:10까지 누워요');
+  });
+
+  it('24시간제', () => {
+    expect(vm(at(2026, 12, 1, 14, 0), { use24h: true }).hero.value).toBe('00:10');
+  });
+});
+
 describe('good (22:00, 목표 7시간 30분)', () => {
   const v = vm(at(2026, 12, 1, 22, 0));
 

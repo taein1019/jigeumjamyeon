@@ -10,7 +10,7 @@ import { ensureWidgetDinoImages } from './dinoImages';
 /** 설정을 연달아 만지는 동안 매번 다시 보내지 않도록 잠깐 기다린다 */
 const SYNC_DELAY_MS = 1000;
 
-/** 위젯 숫자에 영향을 주는 값들만 — sleepLogs 같은 값은 위젯과 관계없다 */
+/** 위젯 숫자에 영향을 주는 값들만 — sleepLogs는 그날 아침 기록이 생기면 다음 밤으로 넘어가서 포함 */
 function calcInputs(s: ReturnType<typeof useAppStore.getState>) {
   return [
     s.presets,
@@ -21,6 +21,7 @@ function calcInputs(s: ReturnType<typeof useAppStore.getState>) {
     s.settings.use24h,
     s.settings.cycleMode,
     s.settings.onboardingDone,
+    s.sleepLogs,
   ];
 }
 
@@ -37,8 +38,8 @@ export function resetWidgetDinoState(): void {
 /** 계산(computeSleep 등)이 던져도 루트 레이아웃·AppState·타이머 콜백으로 번지지 않게 막는다 */
 function pushNow() {
   try {
-    const { presets, settings, lastInput } = useAppStore.getState();
-    const state = { presets, settings, lastInput };
+    const { presets, settings, lastInput, sleepLogs } = useAppStore.getState();
+    const state = { presets, settings, lastInput, sleepLogs };
     const now = new Date();
     if (Platform.OS === 'ios') pushTimeline(buildWidgetTimeline(now, state, dinoDir));
     else if (Platform.OS === 'android') pushSnapshot(androidSnapshot(now, state, dinoDir));

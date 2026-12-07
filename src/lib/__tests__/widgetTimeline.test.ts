@@ -1,7 +1,7 @@
 import { createDefaultState } from '@/store/defaults';
 import type { PersistedState } from '@/store/types';
 
-import { resolveNight } from '../night';
+import { currentNight } from '../currentNight';
 import { calcNightResult } from '../nightResult';
 import { formatClock, formatDuration } from '../timeFormat';
 import {
@@ -26,11 +26,7 @@ function makeState(patch?: (s: PersistedState) => void): PersistedState {
 
 /** 앱(hook)이 같은 시각에 보여 주는 값 */
 function appResult(now: Date, s: PersistedState) {
-  const night = resolveNight(now, {
-    presets: s.presets,
-    weekSchedule: s.settings.weekSchedule,
-    nightOverride: s.lastInput.nightOverride,
-  });
+  const night = currentNight(now, s);
   const preset = night.kind === 'work' ? (s.presets.find((p) => p.id === night.presetId) ?? null) : null;
   return { night, result: calcNightResult(now, night, preset, s.settings, s.lastInput.targetSleepMin) };
 }
@@ -101,7 +97,8 @@ describe('widgetPropsAt', () => {
     // 일요일 12:00 이후 → 월요일 밤(출근)
     const c = widgetPropsAt(at('2026-12-06T12:00'), s);
     expect(c).toMatchObject({ kind: 'work', nightDate: '2026-12-07' });
-    expect(c.big).toBe(formatDuration(appResult(at('2026-12-06T12:00'), s).result!.sleepNowMin));
+    // 낮이므로 큰 시간 대신 월요일 아침의 누울 시각 (앱 히어로와 같다)
+    expect(c).toMatchObject({ title: '누울 시간', big: '밤 12:10' });
   });
 
   it('그 밤 예외(출발 08:00)가 있는 밤', () => {
@@ -167,25 +164,37 @@ describe('widgetPropsAt', () => {
     const s = makeState();
     expect(widgetPropsAt(at('2026-12-04T00:30'), s).tone).toBe('warn'); // 7시간 10분 < 7.5
     expect(widgetPropsAt(at('2026-12-04T03:00'), s).tone).toBe('danger'); // 4시간 40분
-    expect(widgetPropsAt(at('2026-12-04T08:30'), s).tone).toBe('danger'); // 이미 기상 시각 지남
   });
 
-  it('기상 시각이 지난 08:30: 앱 hero처럼 "N 늦어요"', () => {
+  it('기상 시각(07:55)이 지난 목 08:30: "늦어요"가 아니라 다음 밤(금)의 값 — 낮이라 누울 시각', () => {
+    const p = widgetPropsAt(at('2026-12-03T08:30'), makeState());
+    expect(p).toMatchObject({
+      kind: 'work',
+      nightDate: '2026-12-04',
+      title: '누울 시간',
+      big: '밤 12:10',
+      sub: '오전 7:55 기상',
+      rect1: '누울 시간 밤 12:10',
+      rect2: '오전 7:55 기상',
+      inline: '누울 시간 밤 12:10',
+      tone: 'good',
+    });
+  });
+
+  it('낮 경계: 21:05는 누울 시각, 21:10부터 "지금 자면" (앱과 같은 3시간 기준)', () => {
     const s = makeState();
-    const now = at('2026-12-04T08:30');
-    const { result } = appResult(now, s);
-    expect(result!.status).toBe('wakePassed');
-    const late = `${formatDuration(result!.lateMin)} 늦어요`;
-    const p = widgetPropsAt(now, s);
-    expect(result!.lateMin).toBeGreaterThan(0);
-    expect(p.big).toBe(late);
-    expect(p.rect1).toBe(late);
-    expect(p.inline).toBe(late);
-    expect(p.sub).toBe(`${formatClock(result!.wakeAt)} 기상`);
-    expect(p.rect2).toBe(p.sub);
-    expect(p.wake).toBe(p.sub);
-    expect(p.bed).toBe(`${formatClock(result!.bedAt)}까지 누워요`);
-    expect(p.tone).toBe('danger');
+    expect(widgetPropsAt(at('2026-12-03T21:05'), s).big).toBe('밤 12:10');
+    const p = widgetPropsAt(at('2026-12-03T21:10'), s);
+    expect(p.title).toBe('지금 자면');
+    expect(p.big).toBe('10시간 30분');
+  });
+
+  it('그날 아침 수면 기록이 있으면 기상 시각 전(목 07:20)이라도 다음 밤', () => {
+    const s = makeState((x) => {
+      x.sleepLogs = [{ date: '2026-12-03', skipped: true }];
+    });
+    expect(widgetPropsAt(at('2026-12-03T07:20'), s).nightDate).toBe('2026-12-04');
+    expect(widgetPropsAt(at('2026-12-03T07:20'), makeState()).nightDate).toBe('2026-12-03');
   });
 });
 
@@ -379,7 +388,6 @@ describe('위젯 공룡 그림 경로', () => {
     expect(widgetPropsAt(at('2026-12-03T23:55'), s, DIR).dinoImage).toBe(img('sleepy')); // 15분 전
     expect(widgetPropsAt(at('2026-12-04T00:00'), s, DIR).dinoImage).toBe(img('sleepy')); // 10분 전
     expect(widgetPropsAt(at('2026-12-04T00:40'), s, DIR).dinoImage).toBe(img('tired')); // 30분 지남
-    expect(widgetPropsAt(at('2026-12-04T08:30'), s, DIR).dinoImage).toBe(img('angry')); // late
     expect(widgetPropsAt(at('2026-12-04T03:00'), s, DIR).dinoImage).toBe(img('angry')); // danger
   });
 
