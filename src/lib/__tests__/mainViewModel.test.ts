@@ -33,10 +33,10 @@ describe('낮 — 누울 시각(밤 12:10)까지 3시간 넘게 남으면 큰 �
     const v = vm(at(2026, 12, 1, 14, 0), { cycleMode: true });
     expect(v.tone).toBe('good');
     expect(v.hero).toEqual({
-      label: '누울 시간',
+      label: '늦어도 이때 누워요',
       value: '밤 12:10',
-      pill: '7시간 30분 자려면 이때 누워요',
-      a11y: '누울 시간, 밤 12시 10분. 7시간 30분 자려면 이때 누워요',
+      pill: '7시간 30분 이상 자려면',
+      a11y: '7시간 30분 이상 자려면 늦어도 밤 12시 10분에 누워요',
     });
     expect(v.bed).toEqual({ label: '목표 수면', value: '7시간 30분', tone: null, a11y: '목표 수면, 7시간 30분' });
     expect(v.cycleHint).toBeUndefined();
@@ -45,7 +45,7 @@ describe('낮 — 누울 시각(밤 12:10)까지 3시간 넘게 남으면 큰 �
   });
 
   it('경계: 21:09(181분 전)은 낮, 21:10(180분 전)부터는 "지금 자면"', () => {
-    expect(vm(at(2026, 12, 1, 21, 9)).hero.label).toBe('누울 시간');
+    expect(vm(at(2026, 12, 1, 21, 9)).hero.label).toBe('늦어도 이때 누워요');
     const v = vm(at(2026, 12, 1, 21, 10));
     expect(v.hero.label).toBe('지금 자면');
     expect(v.hero.value).toBe('10시간 30분');

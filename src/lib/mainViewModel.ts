@@ -80,7 +80,7 @@ export function buildMainViewModel(r: CalcResult, o: MainViewOptions): MainViewM
   const prep = { label: '준비 시간', value: prepValue, a11y: `준비 시간, ${prepValue}` };
 
   const pill = daytime
-    ? `${formatDuration(o.targetSleepMin)} 자려면 이때 누워요`
+    ? `${formatDuration(o.targetSleepMin)} 이상 자려면`
     : tone === 'warn'
       ? `목표보다 ${formatDuration(o.targetSleepMin - r.sleepNowMin)} 짧아요. 지금 누우면 좋아요`
       : PILL[tone];
@@ -97,7 +97,7 @@ export function buildMainViewModel(r: CalcResult, o: MainViewOptions): MainViewM
     a11y: late
       ? `${heroValue}. ${pill}`
       : daytime
-        ? `${DAYTIME_LABEL}, ${formatClockA11y(r.bedAt)}. ${pill}`
+        ? `${pill} 늦어도 ${formatClockA11y(r.bedAt)}에 누워요`
         : `지금 자면 ${heroValue} 잘 수 있어요. ${pill}`,
   };
 

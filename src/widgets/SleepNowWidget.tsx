@@ -108,7 +108,7 @@ const SleepNowWidget = (props: WidgetProps, environment: WidgetEnvironment) => {
   return (
     <VStack alignment="leading" spacing={4} modifiers={[bg]}>
       <HStack alignment="top" spacing={4}>
-        <Text modifiers={[font({ size: 13 }), foregroundStyle('#9AA1BC')]}>{props.title}</Text>
+        <Text modifiers={[font({ size: 13 }), foregroundStyle('#9AA1BC'), lineLimit(1), minimumScaleFactor(0.7)]}>{props.title}</Text>
         <Spacer />
         {dino(40, [padding({ top: -12 }), offset({ x: 6 })])}
       </HStack>

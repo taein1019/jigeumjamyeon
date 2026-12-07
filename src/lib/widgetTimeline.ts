@@ -130,7 +130,7 @@ export function widgetPropsAt(at: Date, state: WidgetState, dinoDir = ''): Widge
   const bedClock = formatClock(r.bedAt, { use24h });
   // 앱 히어로와 같은 규칙: 낮(누울 시각까지 3시간 넘게)에는 큰 시간 대신 누울 시각
   if (isDaytime(r)) {
-    const bedLine = `${DAYTIME_LABEL} ${bedClock}`;
+    const bedLine = `${bedClock}까지 누워요`;
     return {
       kind: 'work',
       tone,
@@ -140,7 +140,7 @@ export function widgetPropsAt(at: Date, state: WidgetState, dinoDir = ''): Widge
       rect1: bedLine,
       rect2: wakeClock,
       inline: bedLine,
-      bed: `${bedClock}까지 누워요`,
+      bed: bedLine,
       wake: wakeClock,
       nightDate: night.date,
       staleAt: r.wakeAt.toISOString(),

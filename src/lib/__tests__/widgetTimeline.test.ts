@@ -98,7 +98,7 @@ describe('widgetPropsAt', () => {
     const c = widgetPropsAt(at('2026-12-06T12:00'), s);
     expect(c).toMatchObject({ kind: 'work', nightDate: '2026-12-07' });
     // 낮이므로 큰 시간 대신 월요일 아침의 누울 시각 (앱 히어로와 같다)
-    expect(c).toMatchObject({ title: '누울 시간', big: '밤 12:10' });
+    expect(c).toMatchObject({ title: '늦어도 이때 누워요', big: '밤 12:10' });
   });
 
   it('그 밤 예외(출발 08:00)가 있는 밤', () => {
@@ -171,12 +171,12 @@ describe('widgetPropsAt', () => {
     expect(p).toMatchObject({
       kind: 'work',
       nightDate: '2026-12-04',
-      title: '누울 시간',
+      title: '늦어도 이때 누워요',
       big: '밤 12:10',
       sub: '오전 7:55 기상',
-      rect1: '누울 시간 밤 12:10',
+      rect1: '밤 12:10까지 누워요',
       rect2: '오전 7:55 기상',
-      inline: '누울 시간 밤 12:10',
+      inline: '밤 12:10까지 누워요',
       tone: 'good',
     });
   });
