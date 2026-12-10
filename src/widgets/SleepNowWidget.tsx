@@ -19,6 +19,7 @@ import {
   offset,
   padding,
   resizable,
+  widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
@@ -32,20 +33,22 @@ const SleepNowWidget = (props: WidgetProps, environment: WidgetEnvironment) => {
   const toneColors = { good: '#7FD1AE', warn: '#F2A65A', danger: '#EF6F6C', rest: '#9AA1BC', none: '#9AA1BC' };
   const color = toneColors[props.tone] ?? '#9AA1BC';
   const message = props.kind === 'none';
+  // 위젯을 누르면 앱 메인 화면이 열리도록 주소를 직접 단다 (보기 계층마다 맨 바깥 한 곳에만)
+  const open = widgetURL('jigeumjamyeon://');
 
   if (environment.widgetFamily === 'accessoryInline') {
-    return <Text modifiers={[containerBackground('clear', 'widget')]}>{props.inline}</Text>;
+    return <Text modifiers={[containerBackground('clear', 'widget'), open]}>{props.inline}</Text>;
   }
   if (environment.widgetFamily === 'accessoryRectangular') {
     if (message) {
       return (
-        <VStack alignment="leading" modifiers={[containerBackground('clear', 'widget')]}>
+        <VStack alignment="leading" modifiers={[containerBackground('clear', 'widget'), open]}>
           <Text modifiers={[font({ size: 14 }), lineLimit(2), minimumScaleFactor(0.7)]}>{props.rect1}</Text>
         </VStack>
       );
     }
     return (
-      <VStack alignment="leading" modifiers={[containerBackground('clear', 'widget')]}>
+      <VStack alignment="leading" modifiers={[containerBackground('clear', 'widget'), open]}>
         <Text modifiers={[font({ weight: 'bold', size: 15 }), lineLimit(1), minimumScaleFactor(0.7)]}>{props.rect1}</Text>
         <Text modifiers={[font({ size: 13 }), lineLimit(1), minimumScaleFactor(0.7)]}>{props.rect2}</Text>
       </VStack>
@@ -61,7 +64,7 @@ const SleepNowWidget = (props: WidgetProps, environment: WidgetEnvironment) => {
 
   if (environment.widgetFamily === 'systemMedium') {
     return (
-      <HStack alignment="center" spacing={8} modifiers={[bg]}>
+      <HStack alignment="center" spacing={8} modifiers={[bg, open]}>
         <VStack alignment="leading" spacing={4}>
           {message ? (
             <Text modifiers={[font({ weight: 'semibold', size: 16 }), foregroundStyle('#EEF0F7'), lineLimit(4), minimumScaleFactor(0.7)]}>
@@ -98,7 +101,7 @@ const SleepNowWidget = (props: WidgetProps, environment: WidgetEnvironment) => {
   );
   if (message || !hasDino) {
     return (
-      <VStack alignment="leading" spacing={4} modifiers={[bg]}>
+      <VStack alignment="leading" spacing={4} modifiers={[bg, open]}>
         {texts}
       </VStack>
     );
@@ -106,7 +109,7 @@ const SleepNowWidget = (props: WidgetProps, environment: WidgetEnvironment) => {
   // 작은 위젯: 위쪽 줄에 title(왼쪽)과 공룡(오른쪽), 그 아래 big·sub는 전체 너비. 공룡은 위·오른쪽 여백으로 살짝 나가고
   // 위쪽 마이너스 padding으로 자리는 title 줄 높이에 가깝게만 차지해, 숫자가 공룡 때문에 줄어들지 않는다
   return (
-    <VStack alignment="leading" spacing={4} modifiers={[bg]}>
+    <VStack alignment="leading" spacing={4} modifiers={[bg, open]}>
       <HStack alignment="top" spacing={4}>
         <Text modifiers={[font({ size: 13 }), foregroundStyle('#9AA1BC'), lineLimit(1), minimumScaleFactor(0.7)]}>{props.title}</Text>
         <Spacer />
