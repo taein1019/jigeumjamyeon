@@ -1,0 +1,25 @@
+diff --git a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetEmittableTree.kt b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetEmittableTree.kt
+index 3df9e4a..c9c78cf 100644
+--- a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetEmittableTree.kt
++++ b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetEmittableTree.kt
+@@ -66,6 +66,7 @@ import androidx.glance.ImageProvider
+ import androidx.glance.TintColorFilterParams
+ import androidx.glance.GlanceModifier
+ import androidx.glance.action.clickable
++import androidx.glance.appwidget.action.actionStartActivity
+ import androidx.glance.appwidget.CheckboxDefaults
+ import androidx.glance.appwidget.cornerRadius
+ import androidx.glance.appwidget.EmittableCheckBox
+@@ -123,6 +124,12 @@ private class WidgetConverterContext(
+ internal fun ReadableMap.toPeekRoot(context: Context, source: InteractionSource, size: DpSize): Emittable {
+   val converterContext = WidgetConverterContext(context, size)
+   return EmittableColumn().also { root ->
++    // jigeumjamyeon patch: tapping a home screen widget opens the app (notifications keep their own intent)
++    if (source is InteractionSource.Widget) {
++      context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
++        root.modifier = root.modifier.clickable(actionStartActivity(launch))
++      }
++    }
+     root.children += toPeekNodes(converterContext, source)
+   }
+ }
