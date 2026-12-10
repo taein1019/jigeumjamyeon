@@ -1,0 +1,2 @@
+# patch-package 패치는 줄끝이 바뀌면 적용이 깨질 수 있다
+*.patch text eol=lf
