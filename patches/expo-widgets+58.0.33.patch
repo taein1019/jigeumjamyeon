@@ -1,20 +1,21 @@
 diff --git a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetEmittableTree.kt b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetEmittableTree.kt
-index 3df9e4a..c9c78cf 100644
+index 2122f9d..e905fc2 100644
 --- a/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetEmittableTree.kt
 +++ b/node_modules/expo-widgets/android/src/main/java/expo/modules/widgets/ExpoWidgetEmittableTree.kt
-@@ -66,6 +66,7 @@ import androidx.glance.ImageProvider
- import androidx.glance.TintColorFilterParams
+@@ -69,6 +69,7 @@ import androidx.glance.TintColorFilterParams
  import androidx.glance.GlanceModifier
+ import androidx.glance.action.ActionModifier
  import androidx.glance.action.clickable
 +import androidx.glance.appwidget.action.actionStartActivity
  import androidx.glance.appwidget.CheckboxDefaults
  import androidx.glance.appwidget.cornerRadius
  import androidx.glance.appwidget.EmittableCheckBox
-@@ -123,6 +124,12 @@ private class WidgetConverterContext(
+@@ -127,6 +128,13 @@ private class WidgetConverterContext(
  internal fun ReadableMap.toPeekRoot(context: Context, source: InteractionSource, size: DpSize): Emittable {
-   val converterContext = WidgetConverterContext(context, size)
+   val converterContext = WidgetConverterContext(context, size, source)
    return EmittableColumn().also { root ->
-+    // jigeumjamyeon patch: tapping a home screen widget opens the app (notifications keep their own intent)
++    // jigeumjamyeon patch: tapping a home screen widget opens the app even with a layout
++    // stored by an older app version (before it used openURL). Remove once no 1.2.2 layouts remain.
 +    if (source is InteractionSource.Widget) {
 +      context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
 +        root.modifier = root.modifier.clickable(actionStartActivity(launch))

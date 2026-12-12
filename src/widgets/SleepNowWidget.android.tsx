@@ -6,7 +6,16 @@
  * 배경은 늘 앱 다크 테마 bg. 글자는 밝은 중립색 하나(밀어 넣은 시각 기준 톤 색은 쓰지 않는다).
  */
 import { Box, Column, Image, Text } from '@expo/ui/jetpack-compose';
-import { background, cornerRadius, fillMaxHeight, fillMaxSize, padding, paddingAll, width } from '@expo/ui/jetpack-compose/modifiers';
+import {
+  background,
+  cornerRadius,
+  fillMaxHeight,
+  fillMaxSize,
+  openURL,
+  padding,
+  paddingAll,
+  width,
+} from '@expo/ui/jetpack-compose/modifiers';
 import { createWidget } from 'expo-widgets';
 
 // 상대 경로: 레이아웃 레지스트리 번들은 별칭(@/)을 빈 모듈로 바꾼다
@@ -26,7 +35,8 @@ const SleepNowWidget = (props: WidgetProps) => {
   }
 
   // 앱 다크 테마 토큰 값 (src/theme/tokens.ts darkColor): bg #0F1220, text #EEF0F7
-  const box = [fillMaxSize(), cornerRadius(16), background('#0F1220'), paddingAll(16)];
+  // openURL: 위젯을 누르면 앱 메인 화면이 열린다 (iOS widgetURL과 같은 주소)
+  const box = [fillMaxSize(), cornerRadius(16), background('#0F1220'), paddingAll(16), openURL('jigeumjamyeon://')];
 
   // 안내 문구(오래된 값·none)는 awake 공룡: 밀어 넣은 근무일 밤 그림(sleepy)을 awake 파일로 바꾼다
   const notice = stale || props.kind === 'none';
